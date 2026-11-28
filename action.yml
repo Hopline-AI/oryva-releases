@@ -1,5 +1,5 @@
 name: oryva SDK generator
-description: Regenerate SDKs and an MCP server from an OpenAPI spec, and open a pull request that reports the API changes.
+description: Turn an OpenAPI spec into SDKs in 9 languages and a Claude-ready MCP server, regenerated in your own CI on every change.
 branding:
   icon: package
   color: purple

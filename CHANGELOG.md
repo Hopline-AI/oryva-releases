@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.2
+
+- The Action's description says what oryva does in one line, for its GitHub Marketplace listing.
+
 ## 0.1.1
 
 - The GitHub Action is named "oryva SDK generator", so it can be listed in GitHub Marketplace.
