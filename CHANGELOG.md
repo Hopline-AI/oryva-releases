@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.1
+
+- The GitHub Action is named "oryva SDK generator", so it can be listed in GitHub Marketplace.
+  Workflows keep using `Hopline-AI/oryva-releases@v0`.
+
 ## 0.1.0
 
 The first release.

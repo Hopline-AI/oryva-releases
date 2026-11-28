@@ -1,4 +1,4 @@
-name: oryva
+name: oryva SDK generator
 description: Regenerate SDKs and an MCP server from an OpenAPI spec, and open a pull request that reports the API changes.
 branding:
   icon: package
