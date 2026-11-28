@@ -1,0 +1,57 @@
+site_name: oryva
+site_description: Generate SDKs in nine languages and an MCP server from an OpenAPI spec.
+site_url: https://hopline-ai.github.io/oryva-releases/
+repo_url: https://github.com/Hopline-AI/oryva-releases
+repo_name: Hopline-AI/oryva-releases
+
+theme:
+  name: material
+  features:
+    - content.code.copy
+    - navigation.sections
+    - search.suggest
+  palette:
+    - media: "(prefers-color-scheme: light)"
+      scheme: default
+      toggle:
+        icon: material/brightness-7
+        name: Switch to dark mode
+    - media: "(prefers-color-scheme: dark)"
+      scheme: slate
+      toggle:
+        icon: material/brightness-4
+        name: Switch to light mode
+
+plugins:
+  - search
+
+markdown_extensions:
+  - toc:
+      permalink: true
+  - pymdownx.highlight
+  - pymdownx.superfences
+
+# Broken links and anchors fail `mkdocs build --strict`.
+validation:
+  links:
+    anchors: warn
+
+nav:
+  - Home: index.md
+  - Getting started: getting-started.md
+  - Guides:
+      - SDKs and publishing them: guides/sdks.md
+      - The Claude connector: guides/claude-connector.md
+      - Hosted mode: guides/hosted-mode.md
+      - The Slack app: guides/slack.md
+      - Deploying: guides/deploy.md
+      - CI and regeneration: guides/ci.md
+      - Moving from Stainless: guides/stainless.md
+      - oryva keys: guides/keys.md
+  - Reference:
+      - oryva.yml: reference/config.md
+      - Command line: reference/cli.md
+      - Spec extensions and naming: reference/spec-extensions.md
+      - SDK behaviour: reference/sdk-behaviour.md
+      - Environment variables: reference/environment.md
+      - Stainless compatibility results: reference/stainless-compat.md
