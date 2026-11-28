@@ -9,7 +9,7 @@ API reaches one SDK and not the others. Stainless, the best-known generator, shu
 product in May 2026, and its customers can no longer regenerate their SDKs.
 
 oryva is one binary. Run it on your machine or in CI, and commit what it writes like any other
-code. The documentation is at <https://hopline-ai.github.io/oryva-releases/>, and in
+code. The documentation is at <https://oryva.hopline.co/>, and in
 [docs](docs/index.md).
 
 ## Spec in, SDKs out

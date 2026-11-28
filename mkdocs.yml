@@ -1,6 +1,6 @@
 site_name: oryva
 site_description: Generate SDKs in nine languages and an MCP server from an OpenAPI spec.
-site_url: https://hopline-ai.github.io/oryva-releases/
+site_url: https://oryva.hopline.co/
 repo_url: https://github.com/Hopline-AI/oryva-releases
 repo_name: Hopline-AI/oryva-releases
 
