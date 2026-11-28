@@ -1,0 +1,49 @@
+# oryva License Agreement
+
+Copyright (c) 2026 Hopline. All rights reserved.
+
+oryva is proprietary software. By downloading, installing or running it you accept these terms.
+
+## 1. Free use
+
+You may use oryva without a license key, for any purpose including commercial work, within the
+free features: generating Python and TypeScript SDKs and an MCP server for an API of up to 50
+operations.
+
+## 2. Paid use
+
+Every other feature (other languages, larger APIs, hosted mode, the Slack app, deploy files,
+Stainless import and compatibility checks) needs a license key from Hopline. A key is issued to
+one licensee, for the plan and period in its order. You may use it on your own machines and CI
+for your own APIs. You may not share it outside your organisation.
+
+## 3. What you may not do
+
+- Get around, disable or forge license keys.
+- Reverse engineer, decompile or modify oryva, except where the law allows it regardless of
+  this agreement.
+- Redistribute, sell or sublicense oryva, or offer it as a service to others.
+
+## 4. Code oryva generates belongs to you
+
+Hopline claims no rights in the SDKs, servers, documentation and other files oryva generates for
+you ("Output"). You own them and may use, change, publish and license them as you choose, with or
+without a license key and after this agreement ends.
+
+## 5. Ending
+
+This agreement ends if you break it. When a key expires or the agreement ends, oryva's paid
+features stop working; Output you already have is not affected.
+
+## 6. No warranty
+
+oryva is provided "as is", without warranty of any kind. Hopline is not liable for damages of
+any kind arising from its use, to the extent the law allows. Where liability can't be excluded,
+it is limited to the fees you paid in the 12 months before the claim.
+
+## 7. Law
+
+This agreement is governed by the laws of India. The courts of India have exclusive jurisdiction
+over any dispute arising from it.
+
+Questions and keys: contact@hopline.co
