@@ -47,7 +47,7 @@ oryva generate openapi.yaml
 ```
 
 ```text
-note: skipped the C# SDK, Go SDK, Rust SDK, Java SDK, Kotlin SDK, Ruby SDK and PHP SDK, which need an oryva key (https://example.com/oryva/pricing)
+note: skipped the C# SDK, Go SDK, Rust SDK, Java SDK, Kotlin SDK, Ruby SDK and PHP SDK, which need an oryva key (contact@hopline.co)
 Python SDK: 26 files in out/ledger/python
 MCP server: 7 files in out/ledger/mcp
 TypeScript SDK: 26 files in out/ledger/typescript

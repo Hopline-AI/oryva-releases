@@ -118,8 +118,8 @@ operations. An oryva key unlocks the rest:
 | `oryva import stainless` and `oryva compat` | no | yes |
 | `oryva diff` and `oryva eval` | yes | yes |
 
-Code oryva generated keeps working without a key. Get a key at
-<https://example.com/oryva/pricing>; [oryva keys](docs/guides/keys.md) says how to set it.
+Code oryva generated keeps working without a key. Email
+[contact@hopline.co](mailto:contact@hopline.co) for a key; [oryva keys](docs/guides/keys.md) says how to set it.
 
 ## Documentation
 

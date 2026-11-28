@@ -132,7 +132,7 @@ pytest
 
 oryva is free for the Python and TypeScript SDKs and the MCP server, on APIs of up to 50
 operations. An [oryva key](guides/keys.md) unlocks the other seven languages, larger APIs, hosted
-mode, the Slack app and the Stainless tools. Get one at <https://example.com/oryva/pricing>.
+mode, the Slack app and the Stainless tools. Email [contact@hopline.co](mailto:contact@hopline.co) for one.
 
 ## Where to go next
 

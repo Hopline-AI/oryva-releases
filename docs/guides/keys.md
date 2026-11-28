@@ -4,7 +4,7 @@ oryva is free for the Python and TypeScript SDKs and the MCP server, on APIs of 
 operations. An oryva key unlocks everything else. oryva checks the key on your machine and never
 contacts a server.
 
-Get a key at <https://example.com/oryva/pricing>, then set it:
+Email [contact@hopline.co](mailto:contact@hopline.co) for a key, then set it:
 
 ```sh
 export ORYVA_KEY=oryva1....
@@ -29,7 +29,7 @@ Run `oryva generate` on a spec, or with an `oryva.yml` that lists no `targets`, 
 targets that need a key:
 
 ```text
-note: skipped the C# SDK, Go SDK, Rust SDK, Java SDK, Kotlin SDK, Ruby SDK and PHP SDK, which need an oryva key (https://example.com/oryva/pricing)
+note: skipped the C# SDK, Go SDK, Rust SDK, Java SDK, Kotlin SDK, Ruby SDK and PHP SDK, which need an oryva key (contact@hopline.co)
 ```
 
 Ask for a paid feature, in the config's `targets` or in the spec, and the run stops before it
@@ -37,8 +37,8 @@ writes anything. The error names the feature. An API of more than 50 operations 
 way. For a spec with `x-oryva-gateway` and `x-oryva-chat`:
 
 ```text
-note: skipped the C# SDK, Go SDK, Rust SDK, Java SDK, Kotlin SDK, Ruby SDK and PHP SDK, which need an oryva key (https://example.com/oryva/pricing)
-error: an oryva key is needed for hosted mode (x-oryva-gateway) and the Slack app (x-oryva-chat). Get one at https://example.com/oryva/pricing and set ORYVA_KEY. Without a key, oryva generates the Python SDK, TypeScript SDK and MCP server for APIs of up to 50 operations.
+note: skipped the C# SDK, Go SDK, Rust SDK, Java SDK, Kotlin SDK, Ruby SDK and PHP SDK, which need an oryva key (contact@hopline.co)
+error: an oryva key is needed for hosted mode (x-oryva-gateway) and the Slack app (x-oryva-chat). Email contact@hopline.co for one and set ORYVA_KEY. Without a key, oryva generates the Python SDK, TypeScript SDK and MCP server for APIs of up to 50 operations.
 ```
 
 ## Set the key
@@ -102,5 +102,5 @@ On your own machine and in other CI systems, the key works as usual.
 A revoked key stops working in the oryva releases made after its revocation:
 
 ```text
-warning: the oryva key is not valid: it was revoked; contact https://example.com/oryva/pricing
+warning: the oryva key is not valid: it was revoked; email contact@hopline.co
 ```
