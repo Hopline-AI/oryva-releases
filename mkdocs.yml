@@ -47,6 +47,7 @@ nav:
       - Deploying: guides/deploy.md
       - CI and regeneration: guides/ci.md
       - Moving from Stainless: guides/stainless.md
+      - A spec from an existing SDK: guides/derive.md
       - oryva keys: guides/keys.md
   - Reference:
       - oryva.yml: reference/config.md

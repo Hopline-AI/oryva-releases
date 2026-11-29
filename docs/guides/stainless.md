@@ -12,7 +12,8 @@ oryva compat ../acme-python                                  # the old SDK's rep
 
 `oryva import stainless` carries your Stainless config over, so the new SDKs keep the old names.
 `oryva compat` then lists every place where code written against the old SDK would break. Both
-need an oryva key in `ORYVA_KEY`.
+need an oryva key in `ORYVA_KEY`. Without the spec or the config, [`oryva derive`](derive.md)
+recovers both from the SDK.
 
 ## Import the Stainless config
 

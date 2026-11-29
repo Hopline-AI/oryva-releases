@@ -6,7 +6,7 @@ Look here when you script oryva or wire it into CI: every command, every flag an
 | Exit code | Meaning |
 |---|---|
 | 0 | Success. |
-| 1 | Breaking changes (`diff`), a break for users of the old SDK (`compat`), lint errors or failed tasks (`eval`), or no valid key (`key`). |
+| 1 | Breaking changes (`diff`), a break for users of the old SDK (`compat`, `derive --check`), lint errors or failed tasks (`eval`), or no valid key (`key`). |
 | 2 | A usage or runtime error. The message starts with `error:`. |
 
 ## oryva generate
@@ -65,13 +65,31 @@ oryva compat <old-sdk-dir> [--lang <language>] [--config <oryva.yml>] [--json]
 
 Compares the public API of an existing Python, TypeScript, Go, Java, Kotlin or C# SDK with the one
 oryva generates from the config: clients, methods, parameters and models. Exits with 1 when code
-written against the old SDK would break. Needs an oryva key.
+written against the old SDK would break, and counts the old SDK's methods that keep working
+unchanged. Needs an oryva key.
 
 | Flag | Meaning |
 |---|---|
 | `--lang <language>` | `python`, `typescript`, `go`, `java`, `kotlin` or `csharp`. Default: found from the directory's build files. |
 | `--config <path>` | The config to generate from. Default: `./oryva.yml`. |
 | `--json` | Print the differences as JSON. |
+
+## oryva derive
+
+```text
+oryva derive <sdk-dir> [--out <dir>] [--check]
+```
+
+Reads a Python or TypeScript SDK that Stainless generated, without running it, and writes
+`openapi.yaml` and `oryva.yml` to `<dir>`: the spec, and the SDK's package and client names. Prints
+what the SDK doesn't say, which the spec also marks with `x-oryva-derived`. Never overwrites either
+file. Needs an oryva key, and `python3` or `npx` on `PATH`. See
+[A spec from an existing SDK](../guides/derive.md).
+
+| Flag | Meaning |
+|---|---|
+| `--out <dir>` | Where to write. Default: the current directory. |
+| `--check` | Also generate an SDK in the same language from the spec and compare it with the original, as `oryva compat` does. Exits with 1 when a call to the original would break. |
 
 ## oryva eval
 

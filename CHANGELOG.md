@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.2.0
+
+- `oryva derive` writes an OpenAPI 3.1 spec from an SDK that Stainless generated, in Python or
+  TypeScript, for when the spec it came from is lost or out of date. With `--check` it generates an
+  SDK from the new spec and compares it with the original, so you see every method that would
+  change before you switch. On the public SDKs of Browserbase, Cerebras and OpenAI it recovers
+  every operation the SDK calls at the right method and path, and invents none; Browserbase's
+  Python SDK comes back with no breaking changes. It needs an oryva key.
+- `deploy/setup-gcp.sh` passes `<NAME>_BASE_URL` and `ORYVA_GATEWAY_CONNECT_URL` to the service when
+  they are set, so a deploy can call a staging API or send people to a sign-in page other than the
+  spec's default. Its closing notes name the sign-in page the service really uses.
+
 ## 0.1.2
 
 - The Action's description says what oryva does in one line, for its GitHub Marketplace listing.

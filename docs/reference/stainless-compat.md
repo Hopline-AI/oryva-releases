@@ -150,6 +150,63 @@ their arguments would still differ. Go's generated OpenAI SDK doesn't compile ye
 a union map to the same discriminator value), and Terminal's example test passes a map where the
 field takes `any`; both were there before these changes.
 
+## Specs derived from the SDKs
+
+`oryva derive --check` recovers a spec from each SDK alone, with neither the spec nor the
+Stainless config, then generates the same language from it and runs compat against the original:
+
+| SDK | Python breaks | TypeScript breaks | Python methods unchanged | TypeScript methods unchanged |
+|---|---|---|---|---|
+| Browserbase 1.0 / 2.0 | 0 | 8 | 18/18 | 18/18 |
+| Browserbase today | 1 | 15 | 66/67 | 62/67 |
+| Cerebras | 2 | 11 | 4/4 | 4/4 |
+| OpenAI | 81 | 91 | 243/320 | 239/306 |
+
+Then each derived spec against the API's published one. An operation matches on its verb and path;
+fields are the query and header parameters and the top-level body and response fields of the
+operations both have; model fields follow every nested field four levels down:
+
+| SDK | Operations recovered | Derived operations in the spec | Fields (recall / precision) | Model fields (recall / precision) |
+|---|---|---|---|---|
+| Browserbase 1.0, Python | 18/18 | 18/18 | 100% / 100% | 100% / 95% |
+| Browserbase 2.0, TypeScript | 18/18 | 18/18 | 100% / 100% | 100% / 95% |
+| Cerebras, Python | 4/7 | 4/4 | 100% / 100% | 99% / 99% |
+| Cerebras, TypeScript | 4/7 | 4/4 | 100% / 99% | 99% / 96% |
+| OpenAI, Python | 274/281 | 274/274 | 94% / 99% | 96% / 100% |
+| OpenAI, TypeScript | 273/281 | 273/273 | 94% / 99% | 96% / 100% |
+
+The Cerebras SDKs call 4 of the spec's 7 operations, and the OpenAI spec, published the same day
+as the SDKs, has 7 operations (8 for TypeScript) they don't call, so every operation the SDKs call
+was recovered, at the right verb and path, and none was made up. The fields missed are mostly ones
+the SDKs' page classes don't declare, such as OpenAI's `first_id` and `last_id`. Model names are
+the SDK's, which Stainless's config often renames from the spec's (271 of OpenAI's 1,090 Python
+models keep the spec's name), and the SDK's names are the ones users' code imports.
+
+The OpenAI SDKs, with 274 methods and about 1,100 models, derive in under 3 seconds and under
+300 MB each.
+
+Compared: Browserbase 1.0 and 2.0 (Python `d865f5e`, Node `2ecb572`) with the `openapi.v1.yaml`
+the Python repository shipped then; Browserbase today (Python `7f374a2`, Node `2598145`, 66
+endpoints), which publishes no spec; Cerebras (Python `324dd2d`, Node `eb228a8`) with the
+`openapi.yml` the Python repository ships; OpenAI (Python `2ad8c98`, Node `d6dad64`) with
+[openai-openapi] at `117ce56`.
+
+What breaks:
+
+| Cause | OpenAI Python | OpenAI TypeScript | Others |
+|---|---|---|---|
+| Lists the SDK pages by the last item's id (only the spec says the response also has `last_id`), or that the API doesn't page | 31 | 30 | – |
+| Code written by hand (`parse`, `stream`, `poll`, `webhooks`, Cerebras's `warm_tcp_connection`) | 28 | 22 | Cerebras: 2 (Python), 1 (TypeScript) |
+| Client options a spec has no place for, such as `organization`, `webhook_secret` and `httpAgent`, and `admin_api_key`, which oryva names after `OPENAI_ADMIN_KEY` | 14 | 7 | 1 in each TypeScript SDK |
+| Two methods for one endpoint (`files.retrieve_content`, `beta.responses`); the spec keeps one | 8 | 4 | Browserbase today: 1 (each language) |
+| Fields of Stainless's `RequestOptions` and its page types (`ModelsPage`) | – | 24 | 7 to 9 in each TypeScript SDK |
+| Resources with types and no methods (`graders`), and `adminAPIKeys` (oryva writes `adminApiKeys`) | – | 4 | Browserbase today: `fetchAPI` |
+| Browserbase today, TypeScript: two path parameters by position (`detach(id, secretId)`), and `api_timeout` | – | – | 3 |
+
+Only the first and fourth rows come from what an SDK doesn't say. The rest are what the SDK oryva
+generates can't express yet, the same kinds of break that `oryva import stainless` leaves with
+the real config (see [What is left](#what-is-left)).
+
 [cerebras-cloud-sdk-python]: https://github.com/Cerebras/cerebras-cloud-sdk-python
 [cerebras-cloud-sdk-node]: https://github.com/Cerebras/cerebras-cloud-sdk-node
 [sdk-python]: https://github.com/browserbase/sdk-python

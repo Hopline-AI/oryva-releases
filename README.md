@@ -115,7 +115,7 @@ operations. An oryva key unlocks the rest:
 | C#, Go, Rust, Java, Kotlin, Ruby and PHP SDKs | no | yes |
 | Hosted mode and its deploy files | no | yes |
 | The Slack app | no | yes |
-| `oryva import stainless` and `oryva compat` | no | yes |
+| `oryva import stainless`, `oryva compat` and `oryva derive` | no | yes |
 | `oryva diff` and `oryva eval` | yes | yes |
 
 Code oryva generated keeps working without a key. Email
@@ -132,6 +132,7 @@ Code oryva generated keeps working without a key. Email
   - [Deploying](docs/guides/deploy.md): Cloud Run in one command, or any container platform
   - [CI and regeneration](docs/guides/ci.md): a pull request on every spec change
   - [Moving from Stainless](docs/guides/stainless.md): keep your users' code working
+  - [A spec from an existing SDK](docs/guides/derive.md): recover OpenAPI from a Stainless SDK
   - [oryva keys](docs/guides/keys.md)
 - Reference:
   - [oryva.yml](docs/reference/config.md)

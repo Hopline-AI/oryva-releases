@@ -144,4 +144,5 @@ mode, the Slack app and the Stainless tools. Email [contact@hopline.co](mailto:c
 - Bring it into Slack: [the Slack app](guides/slack.md) sends each person a daily digest with a
   button on each item that deals with it.
 - Leave Stainless: [import your config](guides/stainless.md) and see which methods your users'
-  code can still call unchanged.
+  code can still call unchanged. No spec or config to hand? [Derive one](guides/derive.md) from the
+  SDK itself.

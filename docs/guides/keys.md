@@ -19,6 +19,7 @@ export ORYVA_KEY=oryva1....
 | [Hosted mode](hosted-mode.md) (`x-oryva-gateway`) and its [deploy files](deploy.md) | no | yes |
 | [The Slack app](slack.md) (`x-oryva-chat`) | no | yes |
 | [`oryva import stainless` and `oryva compat`](stainless.md) | no | yes |
+| [`oryva derive`](derive.md) | no | yes |
 | `oryva diff` and `oryva eval` | yes | yes |
 
 Code oryva generated keeps working without a key, forever.
@@ -71,7 +72,7 @@ oryva key
 ```text
 Licensed to Example Corp
 Plan: pro
-Unlocks: every target, APIs of any size, hosted mode (x-oryva-gateway) and its deploy files, the Slack app (x-oryva-chat), `oryva import stainless` and `oryva compat`
+Unlocks: every target, APIs of any size, hosted mode (x-oryva-gateway) and its deploy files, the Slack app (x-oryva-chat), `oryva import stainless`, `oryva compat` and `oryva derive`
 Expires: 2027-12-31
 Key id: 3f9c0a7d21e84b6c
 ```
