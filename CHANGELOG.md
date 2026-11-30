@@ -1,5 +1,34 @@
 # Changelog
 
+## 0.2.1
+
+- `deploy/setup-gcp.sh` gives the server the URL `https://SERVICE-PROJECT_NUMBER.REGION.run.app`,
+  as its dry run already printed, instead of the older `https://SERVICE-HASH-uc.a.run.app`. Cloud
+  Run serves every service at both, but this one is known before the first deploy, so you can
+  configure it elsewhere ahead of time. Running the script again moves an existing service to it:
+  add the Claude connector again, and without `SLACK_CONFIG_TOKEN`, change the Slack app's URLs.
+- `deploy/setup-gcp.sh --branch NAME` makes the Cloud Build trigger redeploy on merges to `NAME`
+  instead of the default branch.
+- The server's service account can read only its own secrets. `deploy/setup-gcp.sh` used to grant
+  it Secret Accessor on the whole project, so it could read every secret there; running the script
+  again replaces that grant with one on each of the server's secrets.
+- `deploy/setup-gcp.sh` caps the service at 10 instances; `ORYVA_MAX_INSTANCES` changes the cap.
+  Cloud Run's default of 100 could open more database connections than the smallest Cloud SQL
+  takes.
+- `ANTHROPIC_API_KEY_SECRET=NAME` makes `deploy/setup-gcp.sh` give the Slack app the Anthropic key
+  from an existing Secret Manager secret, instead of copying the key into one of its own. A copy
+  went stale when the key rotated.
+- The hosted server's Docker image installs every Python package at the version in a new
+  `constraints.txt`, the one this oryva release is tested with. Before, each redeploy could pull
+  new releases. `pip install` from the generated directory works as before, without pins.
+- `SLACK_APP_NAME` names the Slack app and its bot when `deploy/setup-gcp.sh` creates or updates
+  it, so the staging and production apps in one workspace can be told apart.
+- The Slack app no longer logs Bolt's notice about file-based stores at startup. Bolt read
+  `SLACK_CLIENT_ID` and `SLACK_CLIENT_SECRET` and set up an OAuth flow of its own, which the app
+  never used.
+- `oryva version`, `oryva --version` and `oryva -V` print oryva's version. They printed the usage
+  before.
+
 ## 0.2.0
 
 - `oryva derive` writes an OpenAPI 3.1 spec from an SDK that Stainless generated, in Python or

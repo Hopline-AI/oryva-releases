@@ -151,3 +151,11 @@ oryva help
 ```
 
 Prints the usage summary. `-h` and `--help` do the same.
+
+## oryva version
+
+```text
+oryva version
+```
+
+Prints the version, such as `oryva 0.2.1`. `-V` and `--version` do the same.

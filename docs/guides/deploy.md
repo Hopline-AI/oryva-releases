@@ -19,12 +19,15 @@ over stdio, on each person's own machine, needs no deployment.
 the project. The script:
 
 - enables the APIs it needs and creates an Artifact Registry repository;
-- creates two service accounts, one that runs the server and one that deploys it;
+- creates two service accounts, one that runs the server and one that deploys it, and lets the
+  first read only the server's own secrets;
 - creates every secret, generating the gateway secret itself;
 - with a Slack app, creates the smallest Cloud SQL for Postgres instance, with a database and a
   user;
-- builds and deploys the service with Cloud Build, and sets `ORYVA_GATEWAY_URL` to the URL Cloud
-  Run gave it;
+- builds and deploys the service with Cloud Build, and sets `ORYVA_GATEWAY_URL` to its URL,
+  `https://SERVICE-PROJECT_NUMBER.REGION.run.app`, which is known before the first deploy;
+- caps the service at 10 instances, or `ORYVA_MAX_INSTANCES`, so that with a Slack app their
+  database connections fit in the smallest Cloud SQL's 25;
 - prints that URL, the address to add in Claude, and what else to paste where.
 
 You can run it again safely: it creates only what is missing. To see every command first, without
@@ -38,7 +41,8 @@ bash out/notebook/mcp/deploy/setup-gcp.sh my-project us-central1 --dry-run
 merge to the default branch that changes the generated code. So when the [GitHub Action](ci.md)
 regenerates the server from a new spec, merging its pull request redeploys it. Connect the
 repository to Cloud Build first (Cloud Build, Repositories, 1st gen), and run the script from a
-clone of it.
+clone of it. With `--branch NAME`, the trigger follows the branch `NAME` instead, so a staging
+deploy can follow one branch and production another.
 
 With a Slack app, the script also reads these optional variables:
 
@@ -46,14 +50,21 @@ With a Slack app, the script also reads these optional variables:
   <https://api.slack.com/apps>. With it, the script creates or updates the Slack app from
   `slack-manifest.json` and stores its credentials. Without it, the script says how to create the
   app and asks for them.
+- `SLACK_APP_NAME`: the Slack app's name, and its bot's, instead of the one in the spec. Give each
+  deploy its own, such as "Notebook (staging)", to tell their apps apart in one workspace.
 - `ORYVA_CHAT_DB`: a Postgres URL of your own, used instead of a new Cloud SQL instance.
 - `ANTHROPIC_API_KEY`: for `ask`. The script asks for it when it is not set.
+- `ANTHROPIC_API_KEY_SECRET`: the name of a Secret Manager secret in the project that already holds
+  the key, for `ask`. The server then reads that secret's latest version instead of a copy, so it
+  keeps working when the key rotates.
 
 ## The image
 
 The server's `Dockerfile` builds an image that runs `serve` on `$PORT`, as a user without root.
 `$PORT` is 8080 unless the platform sets it. `GET /healthz` answers `ok` for health checks. On
-SIGTERM, the server finishes the requests under way and stops.
+SIGTERM, the server finishes the requests under way and stops. The image installs every package at
+the version in `constraints.txt`, the one this oryva release was tested with, so a rebuild installs
+the same ones.
 
 The image installs the Python SDK from the directory oryva generated it in, so you never have to
 publish a private API's SDK. The build context is the nearest directory that holds both the SDK and
