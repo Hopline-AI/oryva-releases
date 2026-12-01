@@ -18,6 +18,7 @@ generated SDKs and the MCP server read. `<NAME>` is the API's name in upper snak
 | `<NAME>_MCP_OUTPUT_DIR` | MCP server | Where tools write binary responses. Default: a temporary directory. |
 | `ORYVA_GATEWAY_SECRET` | hosted server | At least 32 random characters, the same on every instance. Seals registrations, codes and tokens; changing it signs everyone out. Secret. |
 | `ORYVA_GATEWAY_URL` | hosted server | The public URL, without a path; `https` unless it is `localhost`. Clients connect to it with `/mcp` added. |
+| `ORYVA_GATEWAY_REDIRECT_HOSTS` | hosted server | The hosts MCP clients may register redirect URIs on, comma-separated. Default: `claude.ai,claude.com,chatgpt.com,localhost,127.0.0.1,::1`. Only the loopback hosts may use `http`. See [Sign-in and consent](../guides/hosted-mode.md#sign-in-and-consent). |
 | `ORYVA_GATEWAY_CONNECT_URL` | hosted server | With `connect`: the connect page, when it is not `connect.url`. Empty: people paste their credential instead. |
 | `PORT` | hosted server | The port `serve` listens on when `--port` is not given. Default: 8000, and 8080 in the Docker image. |
 | `SLACK_SIGNING_SECRET` | Slack app | Checks that requests come from Slack. Secret. |

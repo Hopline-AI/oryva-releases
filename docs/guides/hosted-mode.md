@@ -2,7 +2,8 @@
 
 Hosted mode puts your MCP server at a URL. Anyone can add that URL to Claude, ChatGPT or another
 MCP client that supports OAuth, sign in with their own account, and use your API from there. Every
-tool call runs with that person's credential. Hosted mode needs an oryva key.
+tool call runs with that person's credential. Hosted mode needs an oryva key. Other clients need
+their redirect host allowed; see [Sign-in and consent](#sign-in-and-consent).
 
 The examples here use a notes API named `notebook`, where each member has their own member key.
 
@@ -93,9 +94,20 @@ The same package still speaks stdio. `serve` switches it to hosted mode and read
 The server is its own OAuth 2.1 authorization server, with metadata, dynamic client registration,
 PKCE and refresh tokens.
 
-Because clients register themselves, they pick their own names. So before anyone signs in, the
-server's page shows the client's name, says the client will act as the person, and names the host
-the browser returns to. Someone who doesn't recognise the client can stop there.
+Because clients register themselves, they pick their own names, so the server limits where they
+can send people back. A client can register redirect URIs only on these hosts, on any port:
+
+- `claude.ai` and `claude.com`, for Claude on the web, desktop and mobile;
+- `chatgpt.com`, for ChatGPT;
+- `localhost`, `127.0.0.1` and `::1`, for apps on the person's own computer, such as Claude Code.
+
+Only the last three may use `http`. `ORYVA_GATEWAY_REDIRECT_HOSTS`, a comma-separated list,
+replaces these hosts; add one to let another client in. A client registered with a host that has
+since left the list stops working.
+
+Before anyone signs in, the server's page shows the client's name, says the client will act as the
+person, and shows the host the browser returns to on a line of its own. Someone who doesn't
+recognise the client or the host can stop there.
 
 Without `connect`, that page asks for the credential, using `label` as the field's name and `help`
 below it. The server checks the credential with `identity.operation` and sends the person back to

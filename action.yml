@@ -32,6 +32,9 @@ inputs:
   key:
     description: An oryva key, from a repository secret such as secrets.ORYVA_KEY. Without one, the free tier applies.
     default: ""
+  sha256:
+    description: The SHA-256 the oryva archive for this runner must have, from its .sha256 file in the release named by `version`. Without it, the archive is checked against that file, which comes from the same release.
+    default: ""
 
 outputs:
   breaking:
@@ -47,6 +50,7 @@ runs:
       env:
         GH_TOKEN: ${{ inputs.token }}
         VERSION: ${{ inputs.version }}
+        SHA256: ${{ inputs.sha256 }}
       run: |
         case "$RUNNER_OS-$RUNNER_ARCH" in
           Linux-X64) target=x86_64-unknown-linux-gnu ;;
@@ -55,10 +59,16 @@ runs:
           macOS-X64) target=x86_64-apple-darwin ;;
           *) echo "::error::oryva has no build for $RUNNER_OS $RUNNER_ARCH"; exit 1 ;;
         esac
+        if [ -n "$SHA256" ] && [ "$VERSION" = latest ]; then
+          echo "::error::sha256 pins one release's archive: set version to that release's tag too."
+          exit 1
+        fi
         tag=""
         [ "$VERSION" != latest ] && tag="$VERSION"
         # Releases are public at Hopline-AI/oryva-releases, beside this Action.
         gh release download $tag --repo Hopline-AI/oryva-releases --pattern "oryva-$target.tar.gz*" --dir "$RUNNER_TEMP"
+        # A checksum given here, not one the same release serves, is what the archive must match.
+        [ -z "$SHA256" ] || echo "$SHA256  oryva-$target.tar.gz" > "$RUNNER_TEMP/oryva-$target.tar.gz.sha256"
         (cd "$RUNNER_TEMP" && shasum -a 256 -c "oryva-$target.tar.gz.sha256")
         tar xzf "$RUNNER_TEMP/oryva-$target.tar.gz" -C "$RUNNER_TEMP"
         echo "$RUNNER_TEMP/oryva-$target" >> "$GITHUB_PATH"

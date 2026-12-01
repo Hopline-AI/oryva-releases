@@ -1,5 +1,32 @@
 # Changelog
 
+## 0.2.2
+
+- The Slack app's DM assistant no longer runs a tool that changes something when Claude calls it.
+  It posts a Confirm button that names the change and its arguments, and the change runs as the
+  person who asked, only when they click it within 15 minutes. Before, only Claude's instructions
+  stood between a write and text in the API's data, which reaches Claude in tool results, so a
+  note or a comment could have Claude send reminders or apply changes. Read-only tools run as
+  before, and the MCP connector is unchanged: Claude and ChatGPT ask before a tool that writes.
+- The Slack app's `/slack/install` writes to its database only for a grant the API accepts.
+  Before, every visit stored a row, so anyone could grow the table without signing in.
+- The hosted server lets MCP clients register redirect URIs only on known hosts: Claude's
+  (`claude.ai`, `claude.com`), ChatGPT's (`chatgpt.com`) and the person's own computer
+  (`localhost`, `127.0.0.1`, `::1`, the only ones allowed over `http`). Before, any client could
+  register any URI, so one named "Claude" could send people's codes to its own site.
+  `ORYVA_GATEWAY_REDIRECT_HOSTS` replaces the list. Clients registered on other hosts stop working.
+  The sign-in page shows the host on a line of its own.
+- `deploy/setup-gcp.sh` grants each role on the resource it is for, not the whole project. The
+  deploy account gets Artifact Registry Writer on the server's repository, Cloud Run Developer on
+  its service and Storage Object Viewer on the `PROJECT_cloudbuild` bucket that `gcloud builds
+  submit` stages source in, which the script now creates. The server's account gets Cloud SQL
+  Client with an IAM condition for its own instance. Running the script again removes the
+  project-wide grants that earlier versions made.
+- The GitHub Action takes a `sha256` input, the checksum the oryva archive must have. Without it,
+  the Action checks the archive against the `.sha256` file from the same release, which guards
+  against a broken download but not a replaced release. See
+  [Pin the binary](docs/guides/ci.md#pin-the-binary).
+
 ## 0.2.1
 
 - `deploy/setup-gcp.sh` gives the server the URL `https://SERVICE-PROJECT_NUMBER.REGION.run.app`,

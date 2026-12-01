@@ -75,8 +75,12 @@ instead, which opens `card.link`. `actions` go under the card's More menu.
 **The Home tab** shows what is waiting, the `home.stats` progress rows, and what the person
 finished this week.
 
-**DMs.** With `ask`, Claude answers each person's DMs with the hosted tools, acting as them. It
-asks before calling a tool that changes anything.
+**DMs.** With `ask`, Claude answers each person's DMs with the hosted tools, acting as them.
+Read-only tools run at once. Their MCP annotations say which: GETs are read-only unless
+`x-oryva-agent` says otherwise. A tool that changes something waits. Below the answer, the app
+posts a Confirm button that names the change and each argument, and the change runs, as that
+person, only when they click it within 15 minutes. Text in your API's data reaches Claude in tool
+results and could ask it for a change, so nothing changes without the click.
 
 ## Connecting an account
 

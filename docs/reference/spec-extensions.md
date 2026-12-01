@@ -110,8 +110,9 @@ the call returned. Every key is checked against the spec, and an error names the
   template) and `action` (as under `actions`; its button shows where `when` holds). A finished
   digest offers the first stat action whose `when` holds.
 - `ask`, optional: `instructions` for Claude, and `prompts`, questions offered as buttons the first
-  time someone opens the app's messages (at most 75 characters each). Claude asks before calling a
-  tool that changes something.
+  time someone opens the app's messages (at most 75 characters each). Only read-only tools run
+  when Claude calls them; a tool that changes something runs when the person clicks the Confirm
+  button the app posts for it.
 
 `feed`, `ask` or both are required. Settings come from `SLACK_CLIENT_ID` and `SLACK_CLIENT_SECRET`
 (people sign in with Slack before they connect, and any workspace adds the app at

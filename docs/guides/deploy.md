@@ -19,8 +19,11 @@ over stdio, on each person's own machine, needs no deployment.
 the project. The script:
 
 - enables the APIs it needs and creates an Artifact Registry repository;
-- creates two service accounts, one that runs the server and one that deploys it, and lets the
-  first read only the server's own secrets;
+- creates two service accounts, one that runs the server and one that deploys it, and grants
+  each role on the one resource it is for: the server's account reads only the server's own
+  secrets and connects only to its own Cloud SQL instance; the deploy account pushes only to the
+  server's repository, reads its source only from the bucket Cloud Build stages it in, and deploys
+  only this service;
 - creates every secret, generating the gateway secret itself;
 - with a Slack app, creates the smallest Cloud SQL for Postgres instance, with a database and a
   user;
@@ -30,7 +33,8 @@ the project. The script:
   database connections fit in the smallest Cloud SQL's 25;
 - prints that URL, the address to add in Claude, and what else to paste where.
 
-You can run it again safely: it creates only what is missing. To see every command first, without
+You can run it again safely: it creates only what is missing, and takes back the project-wide
+roles that versions before 0.2.2 granted. To see every command first, without
 running any, pass `--dry-run`:
 
 ```sh

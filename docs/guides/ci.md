@@ -50,8 +50,25 @@ Without `key`, the free tier applies. To use a key, store it as a repository sec
 | `branch` | `oryva/regenerate` | The pull request's branch. |
 | `token` | `github.token` | The token that opens the pull request. |
 | `key` | | An oryva key, from a repository secret. |
+| `sha256` | | The SHA-256 that the oryva archive for the runner must have. Needs `version` set to a tag. |
 
 The `breaking` output is `"true"` when the change is breaking.
+
+### Pin the binary
+
+The Action checks the archive it downloads against the `.sha256` file beside it in the same
+release. That catches a broken download, but not a release whose archive and checksum were both
+replaced. To install exactly the binary you checked, set `version` to a tag and `sha256` to the
+first word of `oryva-TARGET.tar.gz.sha256` in that release, where `TARGET` is the runner's, such
+as `x86_64-unknown-linux-gnu` on `ubuntu-latest`. The install then fails unless the archive
+matches. Pin the Action itself by commit SHA, too:
+
+```yaml
+      - uses: Hopline-AI/oryva-releases@<commit sha>
+        with:
+          version: v0.2.2
+          sha256: <SHA-256 of oryva-x86_64-unknown-linux-gnu.tar.gz in v0.2.2>
+```
 
 ## Regenerate by hand
 
