@@ -128,6 +128,7 @@ Code oryva generated keeps working without a key. Email
   - [SDKs and publishing them](docs/guides/sdks.md): a release is a git tag
   - [The Claude connector](docs/guides/claude-connector.md): the MCP server, at any API size
   - [Hosted mode](docs/guides/hosted-mode.md): one URL, each person signed in as themselves
+  - [MCP sources](docs/guides/mcp-sources.md): your existing MCP servers' tools beside your API's
   - [The Slack app](docs/guides/slack.md): a daily digest with buttons that act
   - [Deploying](docs/guides/deploy.md): Cloud Run in one command, or any container platform
   - [CI and regeneration](docs/guides/ci.md): a pull request on every spec change

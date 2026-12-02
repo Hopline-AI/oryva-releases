@@ -101,13 +101,17 @@ can send people back. A client can register redirect URIs only on these hosts, o
 - `chatgpt.com`, for ChatGPT;
 - `localhost`, `127.0.0.1` and `::1`, for apps on the person's own computer, such as Claude Code.
 
-Only the last three may use `http`. `ORYVA_GATEWAY_REDIRECT_HOSTS`, a comma-separated list,
-replaces these hosts; add one to let another client in. A client registered with a host that has
-since left the list stops working.
+Every other host must use `https`; only the last three may use `http`, and no other scheme, such
+as `intent:` or `javascript:`, is taken. On Claude's and ChatGPT's hosts a client may register only
+their callbacks: `/api/mcp/auth_callback` on `claude.ai` and `claude.com`, and
+`/connector_platform_oauth_redirect` or `/connector/oauth/ID` on `chatgpt.com`.
+`ORYVA_GATEWAY_REDIRECT_HOSTS`, a comma-separated list, replaces these hosts; add one to let
+another client in, on any path. A client registered with a host that has since left the list
+stops working.
 
 Before anyone signs in, the server's page shows the client's name, says the client will act as the
-person, and shows the host the browser returns to on a line of its own. Someone who doesn't
-recognise the client or the host can stop there.
+person, and shows the scheme and host the browser returns to on a line of its own. Someone who
+doesn't recognise the client or the host can stop there.
 
 Without `connect`, that page asks for the credential, using `label` as the field's name and `help`
 below it. The server checks the credential with `identity.operation` and sends the person back to
@@ -132,11 +136,18 @@ The server calls the `exchange` operation with `{grant}` and no credential, and 
 credential at `connect.credential` in the response. It checks the credential with
 `identity.operation` and sends the person back to the client. A refused or expired grant returns
 to the client as an OAuth error. Only the browser that started the sign-in can come back with its
-`state`.
+`state`. When another browser comes back, the `state` is not valid, or an error comes back with a
+grant, the server still trades the grant and drops the credential, so a grant that reached a log or
+a forwarded link works for no one.
 
 The grant is the only secret in that exchange. Make it random, short-lived and single-use, and send
 it only to a `return_to` you trust. Your page must accept `<ORYVA_GATEWAY_URL>/connect/return` as a
 place to send people back.
+
+## MCP sources
+
+The server can also serve the tools of MCP servers you already run, behind the same sign-in. See
+[MCP sources](mcp-sources.md).
 
 ## Tokens and sessions
 
@@ -151,3 +162,5 @@ The server stores nothing. It seals client registrations, codes and tokens with
   once.
 - The MCP client's token never reaches your API. When the API refuses someone's credential, their
   tool calls tell them to reconnect.
+- With an `oauth` [source](mcp-sources.md), the server keeps each person's tokens for it, sealed,
+  in the database at `ORYVA_CHAT_DB`.

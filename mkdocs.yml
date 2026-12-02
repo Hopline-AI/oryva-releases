@@ -43,6 +43,7 @@ nav:
       - SDKs and publishing them: guides/sdks.md
       - The Claude connector: guides/claude-connector.md
       - Hosted mode: guides/hosted-mode.md
+      - MCP sources: guides/mcp-sources.md
       - The Slack app: guides/slack.md
       - Deploying: guides/deploy.md
       - CI and regeneration: guides/ci.md

@@ -40,6 +40,8 @@ models:                   # a components.schemas key -> the model's name
   CustomerRecord: Customer
 credentials:              # a security scheme -> the variable its credential is read from
   BearerAuth: LEDGER_SECRET_KEY
+sources:                  # MCP servers whose tools the hosted server serves too
+  - { name: almanac, url: "https://mcp.almanac.example/mcp", auth: bearer, token: ALMANAC_TOKEN }
 ```
 
 ## Top-level fields
@@ -58,6 +60,7 @@ credentials:              # a security scheme -> the variable its credential is 
 | `operations` | Per-operation settings, keyed by `<method> <path>`; see below. |
 | `models` | Renames models: a `components.schemas` key to the model's name. |
 | `credentials` | A `components.securitySchemes` key to the environment variable its credential is read from. It also names the client's argument for it: the variable without `<NAME>_`, in lower case, so with `name: ledger`, `LEDGER_SECRET_KEY` is `secret_key`. |
+| `sources` | MCP servers whose tools the hosted MCP server serves beside the API's; see below. Needs `x-oryva-gateway` in the spec and the `mcp` target. |
 
 Where a registry needs `license`, `repository` or `authors` and they are not set, the SDK's release
 workflow fails and names the key. See [SDKs and publishing
@@ -106,6 +109,19 @@ Keys are `<method> <path>` as in the spec, such as `get /customers/{customer_id}
 
 A dotted resource nests: Python, TypeScript, Go, Java, Kotlin and C# call it as
 `client.customers.notes.list()` in their own casing, the other SDKs as `client.customers_notes`.
+
+## sources
+
+Each source is an MCP server the [hosted server](../guides/hosted-mode.md) lists the tools of, as
+`<name>_<tool>`, and forwards calls to. See [MCP sources](../guides/mcp-sources.md).
+
+| Key | Meaning |
+|---|---|
+| `name` | Up to 32 lower-case letters and digits, starting with a letter. It starts each of the source's tools' names, so no resource of the API may be named like it. Required. |
+| `url` | The source's Streamable HTTP endpoint: `https`, or `http` on `localhost`, `127.0.0.1` or `[::1]`, with no user, query or fragment. `ORYVA_SOURCE_<NAME>_URL` overrides it. Required. |
+| `auth` | `none`, `bearer` (one token for everyone) or `oauth` (each person connects their own account). Default: `none`. |
+| `token` | With `bearer`, and only then: the environment variable that holds the token, such as `ALMANAC_TOKEN`. |
+| `title` | What people call the source, as in "Connect your Almanac account". Default: `name`, capitalized. |
 
 ## Output directories
 

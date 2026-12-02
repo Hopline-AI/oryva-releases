@@ -1,5 +1,52 @@
 # Changelog
 
+## 0.3.0
+
+- Hosted mode can serve the tools of MCP servers you already run, listed in `oryva.yml` as
+  `sources`, beside the tools oryva generates from your API: one connector, one Slack app, one
+  sign-in. Each source's tools are named `<source>_<tool>` and keep the source's annotations, so
+  in the Slack app a tool that writes waits for Confirm, under the same rules as the API's tools
+  below. A source takes no credential, one bearer token for everyone, or each person's own OAuth
+  sign-in: the server is then the source's OAuth client, following the MCP authorization spec,
+  and keeps each person's tokens sealed in `ORYVA_CHAT_DB`, refreshed. With OAuth, a Confirm
+  button works only while the person is on the connection to the source they asked with, and
+  `<source>_connect` is always the server's own tool, never one of the source's. Calls carry only
+  the source's credential, go only to `https` URLs (or this computer's), take 30 seconds and
+  1,000,000 bytes at most, and a source that is down is left out. See
+  [MCP sources](docs/guides/mcp-sources.md).
+- The Slack app's DM assistant runs no tool it isn't offered at that moment. Before, Claude asking
+  for an unknown tool name fell through to the call, which failed; now it fails without one.
+
+### Security
+
+- The Slack app's DM assistant limits what each person's questions can spend on Claude. It answers
+  one question at a time per person and asks them to wait if they send another meanwhile, and
+  `ORYVA_CHAT_DAILY_QUESTIONS` sets how many one person may ask a day (default 50). Claude reads
+  at most 20,000 characters of each tool result and of the thread or DM before a question, and the
+  instructions and tool definitions are cached between requests. Before, anyone connected could
+  run up any bill: a whole thread went to Claude with each question, a tool that lists pages could
+  return 50 of them in full, and a suggested question could be clicked again and again.
+- A Confirm card shows the whole change. When the card would be longer than Slack shows, the
+  change is not held and Claude is asked for a smaller one; before, Slack's limit could cut an
+  argument off the card. An id that a read-only `get` tool takes alone also shows the name that
+  tool finds, as `note_id: "Note 1" ("note_1")`.
+- Confirm makes a change only while the account it was asked with is connected. Before, someone
+  who asked on one account and switched to another before clicking made the change with the
+  second account's credentials.
+- The hosted server takes redirect URIs only over `https`, or `http` on `localhost`, `127.0.0.1`
+  and `::1`, and on `claude.ai`, `claude.com` and `chatgpt.com` only Claude's and ChatGPT's
+  callbacks. Before, it checked only the host, so `intent://claude.ai/...` and
+  `javascript://claude.ai/...` registered. The sign-in page shows the scheme with the host. A
+  client registered with another URI on these hosts stops working.
+- With a connect page, the Slack app's `/slack/connect` takes no pasted credential, as the hosted
+  server's `/sign-in` already did. Before, someone holding the state of their own Connect link
+  could post any key there, such as one that never expires or someone else's, and skip the connect
+  page.
+- When `/connect/return` refuses a request that brings a grant, because it comes from another
+  browser than the one that started, its `state` is not valid or it also reports an error, the
+  server still trades the grant and drops the credential. Before, the grant stayed valid until it
+  expired, in access and request logs.
+
 ## 0.2.2
 
 - The Slack app's DM assistant no longer runs a tool that changes something when Claude calls it.

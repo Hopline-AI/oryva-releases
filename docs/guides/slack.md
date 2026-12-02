@@ -79,8 +79,12 @@ finished this week.
 Read-only tools run at once. Their MCP annotations say which: GETs are read-only unless
 `x-oryva-agent` says otherwise. A tool that changes something waits. Below the answer, the app
 posts a Confirm button that names the change and each argument, and the change runs, as that
-person, only when they click it within 15 minutes. Text in your API's data reaches Claude in tool
-results and could ask it for a change, so nothing changes without the click.
+person, only when they click it within 15 minutes and are still connected as the same account.
+Where a read-only `get` tool takes an argument's id alone, as `notes_get` takes `note_id`, the
+card shows the name it finds beside the id. A change whose card Slack would cut is not held:
+Claude is told to ask for a smaller one. Text in your API's data reaches Claude in tool results
+and could ask it for a change, so nothing changes without the click. The tools of
+[MCP sources](mcp-sources.md) follow the same rules, by the annotations their sources give them.
 
 ## Connecting an account
 
@@ -88,8 +92,9 @@ Each person clicks Connect once, in the app's Home tab or a DM, and signs in wit
 connects their account only if they are the Slack user the button was for. So a Connect link that
 someone forwards connects no one, and each link works once.
 
-With `connect` in `x-oryva-gateway`, they then sign in on your app's own page. Slack sign-ins come
-back to the same `/connect/return` as other clients, with the client name `Slack`.
+With `connect` in `x-oryva-gateway`, they then sign in on your app's own page, and the app takes
+no pasted credential. Slack sign-ins come back to the same `/connect/return` as other clients,
+with the client name `Slack`.
 
 When the API refuses someone's credential, the app forgets it and asks them to reconnect.
 
@@ -151,3 +156,9 @@ event and click is handled once. The digests are sent from inside the server, so
 one instance running at all times.
 
 `ORYVA_CHAT_MODEL` picks the Claude model for `ask`. The default is `claude-opus-5-5`.
+
+Each question costs Claude tokens, so the app limits them. It answers one question at a time per
+person and asks them to wait if they send another meanwhile.
+`ORYVA_CHAT_DAILY_QUESTIONS` sets how many questions one person may ask a day, in UTC; the
+default is 50. Claude reads at most 20,000 characters of each tool result and of the conversation
+before a question, and the instructions and tool definitions are cached between requests.

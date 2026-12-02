@@ -18,16 +18,19 @@ generated SDKs and the MCP server read. `<NAME>` is the API's name in upper snak
 | `<NAME>_MCP_OUTPUT_DIR` | MCP server | Where tools write binary responses. Default: a temporary directory. |
 | `ORYVA_GATEWAY_SECRET` | hosted server | At least 32 random characters, the same on every instance. Seals registrations, codes and tokens; changing it signs everyone out. Secret. |
 | `ORYVA_GATEWAY_URL` | hosted server | The public URL, without a path; `https` unless it is `localhost`. Clients connect to it with `/mcp` added. |
-| `ORYVA_GATEWAY_REDIRECT_HOSTS` | hosted server | The hosts MCP clients may register redirect URIs on, comma-separated. Default: `claude.ai,claude.com,chatgpt.com,localhost,127.0.0.1,::1`. Only the loopback hosts may use `http`. See [Sign-in and consent](../guides/hosted-mode.md#sign-in-and-consent). |
+| `ORYVA_GATEWAY_REDIRECT_HOSTS` | hosted server | The hosts MCP clients may register redirect URIs on, comma-separated. Default: `claude.ai,claude.com,chatgpt.com,localhost,127.0.0.1,::1`. Only the loopback hosts may use `http`, every other host `https`; on Claude's and ChatGPT's hosts only their callbacks are taken. See [Sign-in and consent](../guides/hosted-mode.md#sign-in-and-consent). |
 | `ORYVA_GATEWAY_CONNECT_URL` | hosted server | With `connect`: the connect page, when it is not `connect.url`. Empty: people paste their credential instead. |
+| `ORYVA_SOURCE_<NAME>_URL` | hosted server | A source's URL, when it is not the one in `oryva.yml`. `<NAME>` is the source's name in upper case. `https` unless it is on this computer. See [MCP sources](../guides/mcp-sources.md). |
+| A source's `token` variable | hosted server, `setup-gcp.sh` | With `auth: bearer`: the token sent to the source. `setup-gcp.sh` stores it in Secret Manager, asking for it when it is not set. Secret. |
 | `PORT` | hosted server | The port `serve` listens on when `--port` is not given. Default: 8000, and 8080 in the Docker image. |
 | `SLACK_SIGNING_SECRET` | Slack app | Checks that requests come from Slack. Secret. |
 | `SLACK_CLIENT_ID`, `SLACK_CLIENT_SECRET` | Slack app | The app's credentials, for Sign in with Slack and `/slack/install`. The secret is secret. |
 | `SLACK_BOT_TOKEN` | Slack app | The bot token (`xoxb-...`) of a workspace the app runs in without `/slack/install`. Secret. |
 | `SLACK_APP_TOKEN` | Slack app | An app-level token (`xapp-...`) with `connections:write`: Socket Mode, with no public URL, instead of `SLACK_SIGNING_SECRET`. Secret. |
 | `SLACK_API_URL` | Slack app | The Slack Web API. Default: `https://slack.com/api/`. |
-| `ORYVA_CHAT_DB` | Slack app, `setup-gcp.sh` | The app's database: a SQLite file (default `./oryva-chat.db`) or a Postgres URL that several instances share. For `setup-gcp.sh`, a Postgres URL used instead of a new Cloud SQL instance. |
+| `ORYVA_CHAT_DB` | Slack app, hosted server, `setup-gcp.sh` | The app's database: a SQLite file (default `./oryva-chat.db`) or a Postgres URL that several instances share. The hosted server also keeps people's tokens for `oauth` sources there. For `setup-gcp.sh`, a Postgres URL used instead of a new Cloud SQL instance. |
 | `ORYVA_CHAT_MODEL` | Slack app | The Claude model that answers DMs. Default: `claude-opus-5-5`. |
+| `ORYVA_CHAT_DAILY_QUESTIONS` | Slack app | With `ask`: how many questions one person may ask a day, in UTC. Default: 50. |
 | `ANTHROPIC_API_KEY` | Slack app, `setup-gcp.sh` | With `ask`: for Claude. `setup-gcp.sh` asks for it when it is not set. Secret. |
 | `ORYVA_MAX_INSTANCES` | `setup-gcp.sh` | The most instances Cloud Run starts under load. Default: 10. |
 | `ANTHROPIC_API_KEY_SECRET` | `setup-gcp.sh` | With `ask`: the name of a Secret Manager secret that holds the Anthropic key. The server reads its latest version, instead of a copy of `ANTHROPIC_API_KEY`. |
