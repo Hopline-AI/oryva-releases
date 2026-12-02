@@ -1,5 +1,54 @@
 # Changelog
 
+## 0.3.1
+
+- Every SDK retries a write only when that can't apply it twice: when it carries an idempotency
+  key, when the connection failed before the request left, or on a 429 with `Retry-After`. Reads
+  retry as before, and no request retries a 409. Before, a POST, PUT or PATCH without a key that
+  failed with a 409, a 5xx or a timeout went out up to three times, so one refused write could
+  reach the API three times.
+- A path parameter is always one path segment. Every SDK encodes `/`, `?`, `#` and `%` in it, and
+  refuses an empty value, `.` or `..` before sending. Before, an id of `..` reached the parent
+  path, such as the list instead of one item.
+- Offset paging stops at the last page. `x-oryva-pagination` takes an optional `total`, the path to
+  how many items there are in all, and paging ends once the items reach it; without one, it ends
+  after a page shorter than the limit sent. Before, the last page always offered a next one, which
+  came back empty. Name the total in your spec to get the first rule; see
+  [spec extensions](docs/reference/spec-extensions.md).
+- Hosted mode tells people to reconnect only when the API refuses the credential itself: a 401, or
+  a 403 whose error code is about the credential, such as `invalid_token`. Any other 403, such as
+  for a feature the plan lacks, passes on the API's own message, and in the Slack app refuses only
+  that action. Before, every 403 said to reconnect.
+- The Slack app:
+    - Apply on an older copy of a card, which the API answers with a 409 that says `already`,
+      shows the card as done, with Undo. Before, every 409 said the page had changed and dropped
+      Undo.
+    - Clicks on two cards of one message both stay: the app changes a message one click at a time,
+      across instances, each from what the last left. Before, one could overwrite the other. A card
+      also changes when finding what to do next fails; before, it kept its old buttons.
+    - A digest counts as sent once Slack takes it, and until then the next look tries again. When
+      Slack can't find the DM (`channel_not_found`, `is_archived`, `not_in_channel`), the app
+      records it and tries again a day later. Before, it marked the day's digest sent first, so a
+      failed post lost it.
+    - Connecting works where the API refuses the feed with a 403, as when the plan lacks the
+      digest: the Home tab says the digest isn't turned on and shows the rest. Before, connecting
+      saved the person, then answered 500 and left Home blank.
+    - Removing the app from a workspace, or revoking its tokens, deletes that workspace's bot token
+      and everyone connected in it, or the people whose tokens were revoked, and the app stops
+      looking for their items. The manifest now subscribes to `app_uninstalled` and
+      `tokens_revoked`: add both to an existing app's bot events.
+    - An event Slack sends again gets a 200. Before, the copy got a 404, which Slack counts as a
+      failure.
+
+### Security
+
+- The Slack app escapes the API's text in every message's fallback `text`, as it already did in
+  the blocks, so a folder named `<!here>` can't ping a channel. Before, the digest's first line,
+  urgent items, Confirm cards, results and answers carried it as is.
+- The Slack app's error replies say what failed in a few words, such as that the API could not be
+  reached, and leave the request, the API's URL and the network error to the server's log. Before,
+  a reply could show the internal URL of the API and the socket error.
+
 ## 0.3.0
 
 - Hosted mode can serve the tools of MCP servers you already run, listed in `oryva.yml` as

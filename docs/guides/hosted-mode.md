@@ -160,7 +160,8 @@ The server stores nothing. It seals client registrations, codes and tokens with
 - OAuth 2.1 asks that a code and a refresh token each work once. Without a database, each works
   until it expires: 5 minutes for a code. With the [Slack app](slack.md)'s database, each works
   once.
-- The MCP client's token never reaches your API. When the API refuses someone's credential, their
-  tool calls tell them to reconnect.
+- The MCP client's token never reaches your API. When the API refuses someone's credential, with a
+  401 or a 403 whose error code is about the credential, their tool calls tell them to reconnect.
+  Any other 403 passes on the API's own message.
 - With an `oauth` [source](mcp-sources.md), the server keeps each person's tokens for it, sealed,
   in the database at `ORYVA_CHAT_DB`.

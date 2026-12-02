@@ -14,18 +14,24 @@ against a stub server.
   per scheme, refresh 60 s before expiry; the token URL can be overridden.
 - **Environments:** pick a named server (`environment="sandbox"`) or pass a base URL; the env var
   overrides the default.
-- **Retries:** 408, 409, 429, 5xx and connection errors, exponential backoff with jitter, honour
-  `Retry-After` (seconds or HTTP date, capped at 60 s). Default 2 retries, configurable per client
-  and per request.
+- **Retries:** reads (GET, HEAD, OPTIONS) on 408, 429, 5xx, timeouts and connection errors, with
+  exponential backoff and jitter, honouring `Retry-After` (seconds or HTTP date, capped at 60 s).
+  A write (POST, PUT, PATCH, DELETE) is retried the same way when it carries an idempotency key;
+  without one, only when the connection failed before it was sent, or on a 429 with `Retry-After`.
+  A 409 is never retried. Default 2 retries, configurable per client and per request.
 - **Idempotency:** when the API declares an idempotency header, every non-GET request gets a fresh
   key, reused across its retries; callers can pass their own.
 - **Per-request options:** timeout, max retries, extra headers, extra query, extra body.
+- **Path parameters:** each is one path segment, with `/`, `?`, `#` and `%` encoded; an empty
+  value, `.` or `..` raises before sending, since it would reach another path.
 - **Omitted vs null:** omitting an optional argument sends nothing; passing null sends `null`.
 - **Forward compatibility:** enums and discriminated unions accept values the SDK doesn't know,
   without raising; unknown object fields are kept. A discriminator value that several variants
   share decodes as the first of them.
 - **Pagination:** list methods return a page that exposes its items and the next page, and can be
-  iterated to walk every item across pages.
+  iterated to walk every item across pages. Offset paging ends once the items reach the response's
+  `total`, when the spec names one and the response has it, or else after a page shorter than the
+  limit sent; any style ends at an empty page.
 - **Streaming:** event-stream methods return an iterable of typed events that can be closed early.
 - **Files:** uploads accept bytes, paths and file objects; downloads return bytes and can stream
   to a file.

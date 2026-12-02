@@ -66,14 +66,19 @@ MCP server. When something is wrong, it stops and names the key. It checks that:
 ranked by `priority`. It goes out at `digest.at` in their Slack time zone, or at a time they pick
 on the Home tab. Items that `prefer` flags come first; the others wait until none of those are new.
 A digest goes out only when something is new. The first one, sent when they connect, doubles as
-the welcome. Urgent items don't wait for the digest: each goes out at once, on its own.
+the welcome. Urgent items don't wait for the digest: each goes out at once, on its own. A digest
+counts as sent once Slack takes it; until then, the app tries again on its next look. When Slack
+can't find the person's DM (`channel_not_found`, `is_archived`, `not_in_channel`), the app notes it
+and tries again a day later.
 
 **Buttons.** `apply` is the card's main button. It calls the operation as the person who clicks,
 and the card turns into the `done` text. Items where `when` doesn't hold get an Open button
 instead, which opens `card.link`. `actions` go under the card's More menu.
 
 **The Home tab** shows what is waiting, the `home.stats` progress rows, and what the person
-finished this week.
+finished this week. Where the API refuses a part of it for someone's account with a 403, as when
+their plan lacks it, the Home tab says that part isn't turned on, and connecting works all the
+same.
 
 **DMs.** With `ask`, Claude answers each person's DMs with the hosted tools, acting as them.
 Read-only tools run at once. Their MCP annotations say which: GETs are read-only unless
@@ -96,7 +101,13 @@ With `connect` in `x-oryva-gateway`, they then sign in on your app's own page, a
 no pasted credential. Slack sign-ins come back to the same `/connect/return` as other clients,
 with the client name `Slack`.
 
-When the API refuses someone's credential, the app forgets it and asks them to reconnect.
+When the API refuses someone's credential, with a 401 or a 403 whose error code is about the
+credential, the app forgets it and asks them to reconnect. Any other 403 refuses only what was
+asked, and the app says why where they clicked.
+
+When the app is removed from a workspace, or its tokens there are revoked, the app forgets that
+workspace's token and everyone connected in it (for revoked user tokens, those people), and stops
+looking for their items.
 
 ## Set it up
 

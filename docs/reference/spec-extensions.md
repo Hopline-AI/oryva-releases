@@ -15,7 +15,7 @@ without any of them still generates a complete SDK.
 | security scheme | `x-oryva-env` | The environment variable an API key or token is read from; the client argument is its name without `<NAME>_`, in lower case. |
 | operation | `x-oryva-resource`, `x-oryva-method` | Override the derived names. A dotted resource (`customers.notes`) is nested under its parent in Python, TypeScript, Go, Java, Kotlin and C#. |
 | operation | `x-oryva-agent` | `read_only`, `destructive`, `idempotent`, `hint`, `examples`. |
-| operation | `x-oryva-pagination` | `style: cursor` (`param`, `next_cursor`, `items`), `style: offset` (`offset_param`, `limit_param`, `items`) or `style: page` (`page_param`, `items`). Paths are lists of field names. |
+| operation | `x-oryva-pagination` | `style: cursor` (`param`, `next_cursor`, `items`), `style: offset` (`offset_param`, `limit_param`, `items`, and optionally `total`, the path to how many items there are in all) or `style: page` (`page_param`, `items`). Paths are lists of field names. |
 
 ## x-oryva-chat
 
@@ -101,7 +101,8 @@ the call returned. Every key is checked against the spec, and an error names the
       as their main button), `label` (path to the button's label; for items that can't be applied,
       to the Open button's), `choices` (path to `[{label, value}]`: one button each, which sends its
       value as the operation's `choice` input) and `undo` (`operation`, `args`, `done`, optionally
-      `label`). An applied card turns into its `done` text with Undo; a 409 from the operation says
+      `label`). An applied card turns into its `done` text with Undo. A 409 from the operation whose
+      error code or message says `already` shows the card as done, with Undo; any other 409 says
       the item changed since it was found and keeps Open.
     - `actions`, optional, at most 5, under the card's More menu: `label` (template), `operation`,
       `args`, `done`, and optionally `when`.
