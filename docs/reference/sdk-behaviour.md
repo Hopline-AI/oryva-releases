@@ -37,7 +37,9 @@ against a stub server.
   to a file.
 - **Raw responses:** a way to get status, headers and the parsed body together.
 - **Errors:** one class per status family plus connection and timeout errors, carrying status,
-  body, request id, and a message that says how to fix the problem.
+  body, request id, and a message that says how to fix the problem. In Python, a `hint` the
+  API's error body gives (at the top, under `error` or in the first of `errors`) takes the place
+  of the SDK's own hint for the status, which can only guess at the cause.
 - **Webhooks:** `client.webhooks.unwrap(body, headers)` verifies the signature (5-minute
   tolerance) and returns the typed event; a bad signature raises a dedicated error.
 - **Telemetry:** a `User-Agent` of `<name>-<language>/<version>`. Debug logging of requests with

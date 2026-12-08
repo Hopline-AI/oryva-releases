@@ -1,5 +1,78 @@
 # Changelog
 
+## 0.5.0
+
+- A change Claude asks for in Slack that applies a feed item whose `apply.when` doesn't hold, one
+  its card offers Open for, gets no Confirm button, which would only be refused: Claude is told it
+  can't be applied from Slack, with the item's link.
+- The sign-in link a Connect, Reconnect or Sign in again button shows, seen only by whoever
+  pressed it, says it was opened in place of the link once it is: the link works once, and
+  pressed again later it only opened "This link has expired" while they were connected.
+- An Undo the API refuses with a 409, as for a change edited since, says why on its card in place
+  of the Undo button, which would only be refused again. Other failures still answer in the
+  card's thread and keep Undo, for another try.
+- A card the API says was applied already (a 409 that says `already`) names its item and gives
+  the API's message, in place of a bare "Already done." that said neither what nor why.
+- A feed takes `empty`, a path to text in the list's response saying why nothing may be listed
+  yet. With nothing listed, the Slack app's welcome, Home tab and digest button say it in place
+  of "Nothing is waiting", which read as if nothing needed the person where the API had not looked
+  yet.
+- A Python SDK error takes the API's own `hint`, when its error body gives one, in place of the
+  SDK's hint for the status. A 403's "The credentials are valid but not allowed to do this" read
+  as if only that call were refused, where the API said the whole connection was.
+- A Confirm card shows an id whose name it finds as that name alone, `note: Note 1` for
+  `note_id`, and only the name for an argument named `id`, in place of `note_id: "Note 1"
+  ("note_1")`: the person knows it by its name, not by the argument or the id.
+- A Connect, Reconnect or Sign in again button the Slack app posts in a message carries no link,
+  which would expire while the message stays. Pressing it shows a sign-in link made then, for
+  whoever pressed it and seen only by them, that works once within 15 minutes. The Home tab's
+  buttons still carry a link, made fresh each time the tab is shown.
+- A card's main button, when the feed now lists its item otherwise than the card shows it, as
+  after part of a fix was made by hand, does nothing and puts the card as it is now in its place,
+  saying so; a click on that applies it. Undo puts the card back as the feed lists the item then,
+  not as it was first posted.
+- `x-oryva-gateway.sign_in.connect.current` names a `bind` parameter. The Slack app's Reconnect,
+  Switch account and Sign in again buttons send the connect page its value for the account the
+  person is connected with, as `current`, so the page can offer that account first.
+- A feed's `apply.undo` takes `when`, which may start with `result`: Undo shows only where what
+  the fix returned holds that flag, and never on a card shown as already done.
+- A card put aside from its More menu, such as a snooze, leaves the digest's count instead of
+  counting as done, and `finished` shows only once a card was applied; otherwise the header says
+  only how many more wait ("3 more are waiting when you have time."), never "All done".
+- A Confirm card names an item of the digest by its card's title, where a tool its buttons call
+  takes the item's id, also once the item has left the feed's list (from the latest card that
+  showed it), and a failed Confirm reads "That did not work:" and the API's words. A Confirm
+  the API refuses with a 409 that says the change was made already reads "Already done: <change>."
+- Being disconnected reads as a fact ("You're no longer connected to <name> here."), and the
+  Connect buttons the app posted before are replaced by "Connected to <name> as <account>." once
+  the person connects.
+- Cancel on the connect page shows a plain page that the service was not connected, not an error,
+  or, for someone already connected (Switch account), that nothing changed and which account they
+  are still connected as; a refusal with a reason still shows the reason. With a connect page, the Home tab says what
+  Switch account connects.
+- When the API refuses a hosted-mode user's credential, the tool error gives the API's own message
+  and says to reconnect. It no longer carries the SDK's hint about passing a key in code, which
+  sent the model after the wrong cause, and it says the service refused "this connection" rather
+  than naming the sign-in label (such as "API key"), which someone who connected from a sign-in
+  page never saw.
+- The connect page's `error_description` reaches the client in its own words, so a refusal for a
+  reason, such as an app the person's company doesn't allow, no longer reads like the person's own
+  Cancel. Without one, the client still gets "Access to <name> was not allowed."
+- `x-oryva-gateway.name` names the service on the sign-in pages and in the server's and the Slack
+  app's messages, such as "Sign in to Notebook", in place of the API's title, which is often a
+  developer's name for it ("Notebook Partner API"). Without it the title is used, as before, and
+  the messages no longer put "the" before it.
+- Hosted mode with `connect` takes `ORYVA_GATEWAY_REDIRECT_HOSTS=*`: an MCP client may register
+  a redirect URI on any host, such as an AI agent a company runs itself, and the connect page
+  decides by `redirect_host` which clients may connect. Scheme rules still hold (https, http only
+  on this computer), Claude's and ChatGPT's hosts still take only their callbacks, and hosts under
+  theirs stay refused. Without `connect`, or with `ORYVA_GATEWAY_CONNECT_URL` empty, the server
+  refuses to start with `*`. The default list is unchanged.
+- The grant exchange is also sent `redirect_host`, in its body, so the API can check it against
+  the one its connect page saw: the browser carries the connect page's copy and can drop it. The
+  Slack app's exchanges have none. A 403 from the exchange with a message in words reaches the
+  person as that message, in place of "This sign-in expired or was already used."
+
 ## 0.4.0
 
 - The Slack app forgets someone's credential only on a 401. A 403 refuses only what was asked: the

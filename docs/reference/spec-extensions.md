@@ -9,7 +9,7 @@ without any of them still generates a complete SDK.
 | `info` | `x-oryva-name` | Package stem, e.g. `ledger`. Default: snake_case of the title's first word, skipping "The", "A" or "An". |
 | `info` | `x-oryva-idempotency-header` | Header for automatic idempotency keys, e.g. `Idempotency-Key`. |
 | `info` | `x-oryva-webhook-signing: standard-webhooks` | Webhooks are signed per standardwebhooks.com. |
-| `info` | `x-oryva-gateway` | Hosted mode for the MCP server: `sign_in` (`scheme`, or a mapping of schemes sent together to their field labels, `label`, `help`, and optionally `connect`: `url` of your app's sign-in-and-approve page, `exchange` operationId that trades `{grant}` for the credential with no auth, `credential` dotted path into its response; and, with `connect`, `revoke`: an operationId with no inputs that revokes the credential it is called with, called when the server forgets or replaces one), `identity` (`operation`, `display`), `bind` (parameter → dotted path into the identity response), `tools` (`tags`, and `allowed`, a dotted path to a list in the identity response of the tags and operationIds each person may use). Settings come from `ORYVA_GATEWAY_SECRET`, `ORYVA_GATEWAY_URL` and `ORYVA_GATEWAY_CONNECT_URL` (overrides `connect.url`); see [Hosted mode](../guides/hosted-mode.md). |
+| `info` | `x-oryva-gateway` | Hosted mode for the MCP server: optionally `name` (what people call the service on the sign-in pages and in messages, default: the spec's title), `sign_in` (`scheme`, or a mapping of schemes sent together to their field labels, `label`, `help`, and optionally `connect`: `url` of your app's sign-in-and-approve page, `exchange` operationId that trades `{grant}` for the credential with no auth, `credential` dotted path into its response, and `current`, a `bind` parameter whose value the Slack app's Reconnect and Switch account links send the page as `current`; and, with `connect`, `revoke`: an operationId with no inputs that revokes the credential it is called with, called when the server forgets or replaces one), `identity` (`operation`, `display`), `bind` (parameter → dotted path into the identity response), `tools` (`tags`, and `allowed`, a dotted path to a list in the identity response of the tags and operationIds each person may use). Settings come from `ORYVA_GATEWAY_SECRET`, `ORYVA_GATEWAY_URL` and `ORYVA_GATEWAY_CONNECT_URL` (overrides `connect.url`); see [Hosted mode](../guides/hosted-mode.md). |
 | `info` | `x-oryva-chat` | A Slack app for hosted mode; needs `x-oryva-gateway`. See [below](#x-oryva-chat). |
 | server | `x-oryva-name` | Environment name. Default: first label of the host, then `environment_<n>` on collision. |
 | security scheme | `x-oryva-env` | The environment variable an API key or token is read from; the client argument is its name without `<NAME>_`, in lower case. |
@@ -84,8 +84,9 @@ the call returned. Every key is checked against the spec, and an error names the
 - `name`: the app's name, at most 35 characters.
 - `feed`: a list operation's items, sent to each person.
     - `operation`, `items` (path to the list in the response), optionally `total` (path to the full
-      count, when the list returns a first page), `every` (`30s`, `15m`, `1h`: how often the app
-      looks for urgent items and for whose digest is due).
+      count, when the list returns a first page), `empty` (path to text in the response saying why
+      nothing may be listed yet, said in place of "Nothing is waiting" when nothing is), `every`
+      (`30s`, `15m`, `1h`: how often the app looks for urgent items and for whose digest is due).
     - `priority`: `field` (path), `order` (values, first to last; others come after), and
       optionally `urgent` (values whose items go out at once, each on its own).
     - `digest`, every key optional: `at` (`HH:MM` in each person's Slack time zone, default
@@ -103,9 +104,11 @@ the call returned. Every key is checked against the spec, and an error names the
       as their main button), `label` (path to the button's label; for items that can't be applied,
       to the Open button's), `choices` (path to `[{label, value}]`: one button each, which sends its
       value as the operation's `choice` input) and `undo` (`operation`, `args`, `done`, optionally
-      `label`). An applied card turns into its `done` text with Undo. A 409 from the operation whose
-      error code or message says `already` shows the card as done, with Undo; any other 409 says
-      the item changed since it was found and keeps Open.
+      `label` and `when`, a path to a flag in the item or, as `result.…`, in what `operation`
+      returned, e.g. `result.undoable`). An applied card turns into its `done` text with Undo,
+      where `when` holds. A 409 from the operation whose error code or message says `already` shows
+      the card as done, with the item's title and the API's message, and Undo unless `when` reads
+      the result; any other 409 says the item changed since it was found and keeps Open.
     - `actions`, optional, at most 5, under the card's More menu: `label` (template), `operation`,
       `args`, `done`, and optionally `when`.
 - `home.stats`, optional: rows on the Home tab, each from a list operation: `operation`, `items`,

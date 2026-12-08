@@ -14,6 +14,8 @@ Add `x-oryva-gateway` to the spec's `info`:
 ```yaml
 info:
   x-oryva-gateway:
+    name: Notebook                      # optional: what people call it on the sign-in pages
+                                        # and in messages; default: the spec's title
     sign_in:
       scheme: memberKey                 # a securitySchemes entry: an API key or token
       label: Notebook member key        # the sign-in field's label
@@ -124,6 +126,13 @@ their callbacks: `/api/mcp/auth_callback` on `claude.ai` and `claude.com`, and
 another client in, on any path. A client registered with a host that has since left the list
 stops working.
 
+With `connect`, `ORYVA_GATEWAY_REDIRECT_HOSTS=*` lets a client register on any host, such as an AI
+agent a company runs itself. The scheme rules still hold, Claude's and ChatGPT's hosts still take
+only their callbacks, and hosts under theirs stay refused. Your connect page then decides which
+clients may connect, by the `redirect_host` it and the grant exchange are sent. Without `connect`,
+or with `ORYVA_GATEWAY_CONNECT_URL` empty, nothing would decide, so the server refuses to start
+with `*`.
+
 Before anyone signs in, the server's page shows the client's name, says the client will act as the
 person, and shows the scheme and host the browser returns to on a line of its own. Someone who
 doesn't recognise the client or the host can stop there.
@@ -138,24 +147,35 @@ page.
 ## Your connect page
 
 With `connect`, people sign in on your app's own page instead of pasting a key. The server sends
-the browser to `connect.url` with three query parameters:
+the browser to `connect.url` with these query parameters:
 
 - `client_name`: the name the MCP client registered.
 - `redirect_host`: the host the MCP client sends people back to, such as `claude.ai`. The client
   picked its own name, so it proves nothing; this host passed `ORYVA_GATEWAY_REDIRECT_HOSTS`, so
   your page can decide by it, for example to let each customer choose which AI tools may connect
   to their account. Connects from the [Slack app](slack.md) have none, and `client_name` is then
-  `Slack`.
+  `Slack`. The browser can drop it, so the grant exchange gets it too.
 - `return_to`: `<ORYVA_GATEWAY_URL>/connect/return`.
 - `state`: an opaque value to send back unchanged.
+- `current`: with `connect.current`, only from the Slack app's Reconnect, Switch account and Sign
+  in again buttons: the value of that `bind` parameter for the account the person is connected
+  with, such as their workspace id, so your page can offer that account first. Anyone can edit the
+  URL, so use it to preselect and nothing else.
 
 Your page signs the person in and asks them to allow the client, or refuses with its own message. Then it sends the browser to
 `return_to?grant=...&state=...`, or to `return_to?error=access_denied&state=...` if they cancel.
+When your page refused for a reason, add `error_description` with it: the client gets your words
+in place of "Access to <name> was not allowed.", which it gets after a Cancel.
 
-The server calls the `exchange` operation with `{grant}` and no credential, and reads the
-credential at `connect.credential` in the response. It checks the credential with
+The server calls the `exchange` operation with `{grant, redirect_host}` and no credential, and
+reads the credential at `connect.credential` in the response. `redirect_host` is the same host the
+connect page was sent, from the client's registration, which the browser can't change; the Slack
+app's exchanges have none. The operation's spec needs only `grant`. Check that the host matches the
+one your page approved, and refuse when it doesn't. The server checks the credential with
 `identity.operation` and sends the person back to the client. A refused or expired grant returns
-to the client as an OAuth error. Only the browser that started the sign-in can come back with its
+to the client as an OAuth error. A 403 whose body has a message in words, such as
+`{"errors": [{"type": "own_ai_tools_off", "message": "Your company doesn't allow its own AI tools to connect."}]}`,
+reaches the client as that message, in `error_description`. Only the browser that started the sign-in can come back with its
 `state`. When another browser comes back, the `state` is not valid, or an error comes back with a
 grant, the server still trades the grant and drops the credential, so a grant that reached a log or
 a forwarded link works for no one.

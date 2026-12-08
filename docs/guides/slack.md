@@ -72,11 +72,19 @@ can't find the person's DM (`channel_not_found`, `is_archived`, `not_in_channel`
 and tries again a day later.
 
 **Buttons.** `apply` is the card's main button. It calls the operation as the person who clicks,
-and the card turns into the `done` text. Items where `when` doesn't hold get an Open button
-instead, which opens `card.link`. `actions` go under the card's More menu.
+and the card turns into the `done` text. The app first reads the feed again: when it lists the
+item otherwise than the card shows it, as after part of a fix was made by hand, nothing is called
+and the card shows the item as it is now, saying so. Undo puts the card back as the feed then
+lists the item; an Undo the API refuses with a 409 says why in its place. Items where `when` doesn't hold get an Open button
+instead, which opens `card.link`. `actions` go under the card's More menu. The digest's first line
+counts the cards applied, "1 of 3 done"; a card put aside from More leaves the count instead, and
+once every card is dealt with, `finished` takes its place (when none was applied, only how many
+more wait, since `finished` may speak of what was and nothing was done).
 
 **The Home tab** shows what is waiting, the `home.stats` progress rows, and what the person
-finished this week. Where the API refuses a part of it for someone's account with a 403, as when
+finished this week. With nothing listed, the welcome, the Home tab and its digest button say the
+text at `feed.empty` in the list's response, when there is one, in place of "Nothing is waiting":
+your API's word for why, as for something it hasn't looked at yet. Where the API refuses a part of it for someone's account with a 403, as when
 their plan lacks it, the Home tab says that part isn't turned on, and connecting works all the
 same.
 
@@ -90,9 +98,14 @@ Read-only tools run at once. Their MCP annotations say which: GETs are read-only
 posts a Confirm button that names the change and each argument, and the change runs, as that
 person, only when they click it within 15 minutes and are still connected as the same account.
 Where a read-only `get` tool takes an argument's id alone, as `notes_get` takes `note_id`, the
-card shows the name it finds beside the id. When several do, as `notes_get_history` does too, the
-one named `<resource>_get` alone is used. A change whose card Slack would cut is not held:
-Claude is told to ask for a smaller one. Text in your API's data reaches Claude in tool results
+card shows the name it finds in place of the id, as `note: Note 1`, and an argument named `id`
+as the name alone. When several do, as `notes_get_history` does too, the
+one named `<resource>_get` alone is used. An item the digest lists, passed to a tool its cards'
+buttons call, is named by its card's title, from the latest card that showed it once it has left
+the list. A change whose card Slack would cut is not held:
+Claude is told to ask for a smaller one. Nor is a fix of an item the feed lists where `apply.when`
+doesn't hold, which its card offers Open for: Claude is told it can't be applied from Slack, with
+the item's `card.link`. Text in your API's data reaches Claude in tool results
 and could ask it for a change, so nothing changes without the click.
 
 Some operations return a finished answer, such as one with its sources, which Claude would only
@@ -116,15 +129,26 @@ paths:
 ## Connecting an account
 
 Each person clicks Connect once, in the app's Home tab or a DM, and signs in with Slack. The app
-connects their account only if they are the Slack user the button was for. So a Connect link that
-someone forwards connects no one, and each link works once.
+connects their account only if they are the Slack user the link was for. So a Connect link that
+someone forwards connects no one, and each link works once, within 15 minutes. The Home tab's
+buttons get a fresh link each time the tab is shown. A Connect, Reconnect or Sign in again button
+in a message carries no link, since the message stays: pressing it shows a link made then, for
+whoever pressed it and seen only by them, so an old button never opens an expired link. Once
+that link is opened, its message says so in its place.
 
 With `connect` in `x-oryva-gateway`, they then sign in on your app's own page, and the app takes
 no pasted credential. Slack sign-ins come back to the same `/connect/return` as other clients,
-with the client name `Slack`.
+with the client name `Slack`. An `error` with an `error_description` shows that reason; one without,
+a Cancel on the page, says only that nothing was connected, or, for someone already connected,
+that nothing changed and which account they are still connected as. That page connects whoever is signed
+in to it, so the Home tab's Switch account button says to sign in there as the other account
+first. With `connect.current`, Reconnect, Switch account and Sign in again send the page the
+account they are connected with, so it can offer that one first.
 
-When the API refuses someone's credential with a 401, the app forgets it and asks them to
-reconnect. A 403 refuses only what was asked: the app keeps the credential and says why, in the
+When the API refuses someone's credential with a 401, the app forgets it and says they are no
+longer connected, with a Reconnect button: they may have disconnected it themselves. A button they
+click meanwhile does nothing and says so under its message. Once they connect again, the app's
+earlier asks to connect say they are connected, in place of their buttons. A 403 refuses only what was asked: the app keeps the credential and says why, in the
 API's words, where they clicked or below its answer. When the 403's error code is about the
 sign-in itself, such as `session_expired` for a sign-in too old for that action, a Sign in again
 button comes with it, and signing in again replaces the credential. The digest, urgent items and
