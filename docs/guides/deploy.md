@@ -105,6 +105,7 @@ On any platform that runs containers:
 | `ANTHROPIC_API_KEY` | yes | Slack app with `ask`: for Claude. |
 | `ORYVA_CHAT_MODEL` | no | Slack app with `ask`: the Claude model. |
 | `ORYVA_CHAT_DAILY_QUESTIONS` | no | Slack app with `ask`: questions one person may ask a day (default 50). |
+| `ORYVA_CHAT_TOOL_ROUNDS` | no | Slack app with `ask`: rounds of tool calls Claude may take for one answer (default 10). |
 
 With a Slack feed, keep one instance running at all times, with CPU between requests. The digests
 are sent from inside the server. On Cloud Run that means `--min-instances 1` and

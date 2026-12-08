@@ -22,6 +22,8 @@ info:
         url: https://app.notebook.example/connect
         exchange: exchangeConnectGrant  # operationId: takes {grant}, returns the credential
         credential: key                 # dotted path to it in the exchange response
+      revoke: revokeKey                 # optional, with connect: operationId that revokes
+                                        # the credential it is called with
     identity:
       operation: getMe                  # operationId, called with the credential to check it
       display: "{member.email}, {workspace.name}"   # optional: logged at sign-in
@@ -29,6 +31,8 @@ info:
       workspaceId: workspace.id         # parameter -> dotted path into getMe's response
     tools:
       tags: [notes, comments, folders]  # optional: only these operations become hosted tools
+      allowed: member.tools             # optional: dotted path to the tags and operationIds
+                                        # each person may use, in getMe's response
 ```
 
 Then generate, install and start the server:
@@ -65,16 +69,27 @@ such as the workspace id here, so no tool asks for them.
 `tools.tags` limits which operations become hosted tools. Operations that upload files or return
 binary data never become hosted tools.
 
+`tools.allowed` offers each person only the tools they may use. It is a dotted path to a list in
+the identity response, such as `["notes", "comments_create"]`, that names tags and operationIds: a
+tool is offered when the list holds its operationId or one of its tags. The server reads the list
+again at most every 5 minutes. A tool someone isn't offered is missing from their tool list, from
+`search`, `describe` and `call`, and from the [Slack app](slack.md), and a call to it is refused
+before it reaches your API. A response without a list there offers every tool. The list covers your
+API's operations, not the tools of [MCP sources](mcp-sources.md). Your API still checks every call
+itself.
+
 `oryva generate` checks the config against the spec and stops, saying why, when:
 
 - a scheme or operation doesn't exist;
 - a bound name is not a parameter of any hosted tool;
 - a tag is unused;
+- `tools.allowed` is not a list in the identity response;
 - a hosted operation can't be called with the sign-in schemes alone.
 
 With `connect`, it also stops when `connect` names several schemes, or `connect.credential` is not
 a dotted path. It stops too when the `exchange` operation is unknown, needs a credential, has no
-`grant` body field, or needs other inputs.
+`grant` body field, or needs other inputs. `revoke` needs `connect`, and stops it when its
+operation is unknown, needs any input, or can't be called with the sign-in schemes alone.
 
 ## Server settings
 
@@ -126,10 +141,15 @@ With `connect`, people sign in on your app's own page instead of pasting a key. 
 the browser to `connect.url` with three query parameters:
 
 - `client_name`: the name the MCP client registered.
+- `redirect_host`: the host the MCP client sends people back to, such as `claude.ai`. The client
+  picked its own name, so it proves nothing; this host passed `ORYVA_GATEWAY_REDIRECT_HOSTS`, so
+  your page can decide by it, for example to let each customer choose which AI tools may connect
+  to their account. Connects from the [Slack app](slack.md) have none, and `client_name` is then
+  `Slack`.
 - `return_to`: `<ORYVA_GATEWAY_URL>/connect/return`.
 - `state`: an opaque value to send back unchanged.
 
-Your page signs the person in and asks them to allow the client. Then it sends the browser to
+Your page signs the person in and asks them to allow the client, or refuses with its own message. Then it sends the browser to
 `return_to?grant=...&state=...`, or to `return_to?error=access_denied&state=...` if they cancel.
 
 The server calls the `exchange` operation with `{grant}` and no credential, and reads the
@@ -139,6 +159,16 @@ to the client as an OAuth error. Only the browser that started the sign-in can c
 `state`. When another browser comes back, the `state` is not valid, or an error comes back with a
 grant, the server still trades the grant and drops the credential, so a grant that reached a log or
 a forwarded link works for no one.
+
+With `sign_in.revoke`, the server calls that operation with a credential from your connect page
+whenever it forgets or replaces one: when the [Slack app](slack.md) is removed from a workspace or
+its tokens are revoked, when your API refuses someone's credential with a 401, when someone signs
+in again with a new credential, and when it trades a grant it then refuses. The call carries the
+credential and nothing else, so your API revokes exactly the key it was made with. A 5xx, a 429 or
+a lost connection is tried again after 1, 4 and 16 seconds; nothing waits for it. A credential
+inside an MCP client's token can't be revoked this way, since the server keeps no copy of it: it
+lasts until your API expires it. With `ORYVA_GATEWAY_CONNECT_URL` empty, people paste their own
+credential, which they may use elsewhere, so nothing is revoked.
 
 The grant is the only secret in that exchange. Make it random, short-lived and single-use, and send
 it only to a `return_to` you trust. Your page must accept `<ORYVA_GATEWAY_URL>/connect/return` as a

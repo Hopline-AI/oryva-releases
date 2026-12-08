@@ -31,6 +31,7 @@ generated SDKs and the MCP server read. `<NAME>` is the API's name in upper snak
 | `ORYVA_CHAT_DB` | Slack app, hosted server, `setup-gcp.sh` | The app's database: a SQLite file (default `./oryva-chat.db`) or a Postgres URL that several instances share. The hosted server also keeps people's tokens for `oauth` sources there. For `setup-gcp.sh`, a Postgres URL used instead of a new Cloud SQL instance. |
 | `ORYVA_CHAT_MODEL` | Slack app | The Claude model that answers DMs. Default: `claude-opus-5-5`. |
 | `ORYVA_CHAT_DAILY_QUESTIONS` | Slack app | With `ask`: how many questions one person may ask a day, in UTC. Default: 50. |
+| `ORYVA_CHAT_TOOL_ROUNDS` | Slack app | With `ask`: how many rounds of tool calls Claude may take for one answer. Default: 10. |
 | `ANTHROPIC_API_KEY` | Slack app, `setup-gcp.sh` | With `ask`: for Claude. `setup-gcp.sh` asks for it when it is not set. Secret. |
 | `ORYVA_MAX_INSTANCES` | `setup-gcp.sh` | The most instances Cloud Run starts under load. Default: 10. |
 | `ANTHROPIC_API_KEY_SECRET` | `setup-gcp.sh` | With `ask`: the name of a Secret Manager secret that holds the Anthropic key. The server reads its latest version, instead of a copy of `ANTHROPIC_API_KEY`. |

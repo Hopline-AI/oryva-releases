@@ -80,15 +80,37 @@ finished this week. Where the API refuses a part of it for someone's account wit
 their plan lacks it, the Home tab says that part isn't turned on, and connecting works all the
 same.
 
+With `tools.allowed` in `x-oryva-gateway`, each person gets only what their tools allow: someone
+not offered the feed's operation gets no digest, urgent items or word of them, and the Home tab
+leaves out the feed and each stat whose operation they aren't offered.
+
 **DMs.** With `ask`, Claude answers each person's DMs with the hosted tools, acting as them.
 Read-only tools run at once. Their MCP annotations say which: GETs are read-only unless
 `x-oryva-agent` says otherwise. A tool that changes something waits. Below the answer, the app
 posts a Confirm button that names the change and each argument, and the change runs, as that
 person, only when they click it within 15 minutes and are still connected as the same account.
 Where a read-only `get` tool takes an argument's id alone, as `notes_get` takes `note_id`, the
-card shows the name it finds beside the id. A change whose card Slack would cut is not held:
+card shows the name it finds beside the id. When several do, as `notes_get_history` does too, the
+one named `<resource>_get` alone is used. A change whose card Slack would cut is not held:
 Claude is told to ask for a smaller one. Text in your API's data reaches Claude in tool results
-and could ask it for a change, so nothing changes without the click. The tools of
+and could ask it for a change, so nothing changes without the click.
+
+Some operations return a finished answer, such as one with its sources, which Claude would only
+rewrite. Mark one `x-oryva-result: post` and the app posts its result to the person as it is,
+below Claude's answer: the result's `blocks` as Block Kit, else its `text`, else the whole result,
+escaped as the app escapes all your API's text. Claude is told it was shown and not to repeat it,
+and gets the result's `summary` field, if it has one, in its place. `x-oryva-limit: {per_turn: N}`
+on an operation caps how often Claude may call it while answering one question; a call past the
+cap doesn't run, and Claude is told to answer with what it has.
+
+```yaml
+paths:
+  /workspaces/{workspaceId}/answer:
+    get:
+      operationId: notes_answer
+      x-oryva-result: post            # a read-only hosted tool
+      x-oryva-limit: {per_turn: 1}
+``` The tools of
 [MCP sources](mcp-sources.md) follow the same rules, by the annotations their sources give them.
 
 ## Connecting an account
@@ -101,13 +123,19 @@ With `connect` in `x-oryva-gateway`, they then sign in on your app's own page, a
 no pasted credential. Slack sign-ins come back to the same `/connect/return` as other clients,
 with the client name `Slack`.
 
-When the API refuses someone's credential, with a 401 or a 403 whose error code is about the
-credential, the app forgets it and asks them to reconnect. Any other 403 refuses only what was
-asked, and the app says why where they clicked.
+When the API refuses someone's credential with a 401, the app forgets it and asks them to
+reconnect. A 403 refuses only what was asked: the app keeps the credential and says why, in the
+API's words, where they clicked or below its answer. When the 403's error code is about the
+sign-in itself, such as `session_expired` for a sign-in too old for that action, a Sign in again
+button comes with it, and signing in again replaces the credential. The digest, urgent items and
+the Home tab skip what a 403 refuses, post nothing for it, and try again on their next look.
 
 When the app is removed from a workspace, or its tokens there are revoked, the app forgets that
-workspace's token and everyone connected in it (for revoked user tokens, those people), and stops
-looking for their items.
+workspace's token and everyone connected in it (for revoked user tokens, those people), with what
+was posted to them, what they applied, their settings and question counts, and stops looking for
+their items. With `sign_in.revoke`, your API is then asked to revoke each of their credentials,
+as it is whenever the app forgets or replaces one; see
+[Your connect page](hosted-mode.md#your-connect-page).
 
 ## Set it up
 
@@ -171,5 +199,7 @@ one instance running at all times.
 Each question costs Claude tokens, so the app limits them. It answers one question at a time per
 person and asks them to wait if they send another meanwhile.
 `ORYVA_CHAT_DAILY_QUESTIONS` sets how many questions one person may ask a day, in UTC; the
-default is 50. Claude reads at most 20,000 characters of each tool result and of the conversation
+default is 50. `ORYVA_CHAT_TOOL_ROUNDS` sets how many rounds of tool calls Claude may take for one
+answer; the default is 10. A question that needs many reads, such as a report across a quarter's
+items, may need more. Claude reads at most 20,000 characters of each tool result and of the conversation
 before a question, and the instructions and tool definitions are cached between requests.

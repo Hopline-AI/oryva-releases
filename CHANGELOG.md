@@ -1,5 +1,45 @@
 # Changelog
 
+## 0.4.0
+
+- The Slack app forgets someone's credential only on a 401. A 403 refuses only what was asked: the
+  app keeps the credential and shows the API's message where they clicked or below its answer.
+  When the 403's error code is about the sign-in itself, such as `session_expired`, it adds a Sign
+  in again button, and the new sign-in replaces the credential. The digest, urgent items and the
+  Home tab skip what a 403 refuses, post nothing and try again on their next look. Before, a 403
+  whose code mentioned a session or authentication disconnected the person, so someone refused
+  one operation for their role was dropped on connecting and at every look.
+- Hosted mode can offer each person only the tools they may use: `x-oryva-gateway.tools.allowed`
+  is a dotted path to a list in the identity response of the tags and operationIds someone may
+  use, read again at most every 5 minutes. Others are missing from their tool list, from
+  `search`, `describe` and `call` and from the Slack app's answers, and a call to one is refused
+  before it reaches the API. In the Slack app, someone not offered the feed's operation gets no
+  digest, and the Home tab leaves out what they aren't offered. Without the key, or without the
+  list in someone's response, everyone sees every tool, as before.
+- The Slack app's Confirm card names what an id stands for when several read-only `get` tools
+  take that id alone, as `notes_get` and `notes_get_history` take `note_id`: the one named
+  `<resource>_get` is used. Before, the card showed only the id.
+- `x-oryva-gateway.sign_in.revoke`, with `connect`, names an operation with no inputs that revokes
+  the credential it is called with. The server calls it with a credential from the connect page
+  whenever it forgets or replaces one: the Slack app removed from a workspace or its tokens
+  revoked, a 401, a new sign-in with another credential, and a grant traded for a refused
+  sign-in. It tries again after a 5xx, a 429 or a lost connection, and never holds up the rest.
+  A credential inside an MCP client's token can't be revoked this way and lasts until the API
+  expires it.
+- The Slack app can post a tool's result to the person as it is: mark a read-only operation
+  `x-oryva-result: post`, and its `blocks`, else its `text`, else the whole result go below
+  Claude's answer, escaped as other API text. Claude is told not to repeat it and gets the
+  result's `summary` instead. `x-oryva-limit: {per_turn: N}` caps how often Claude may call an
+  operation while answering one question.
+- The connect page also gets `redirect_host`: the host the MCP client sends people back to, which
+  passed `ORYVA_GATEWAY_REDIRECT_HOSTS`. Unlike `client_name`, which the client picks, a connect
+  page can decide by it which AI tools may connect. Connects from the Slack app have none.
+- `ORYVA_CHAT_TOOL_ROUNDS` sets how many rounds of tool calls Claude may take for one answer in
+  the Slack app. The default stays 10.
+- The Slack app, removed from a workspace or with its tokens revoked, also deletes what it posted
+  to those people, what they applied, their settings, question counts and undelivered digests,
+  and the cards it showed them. Before, only the bot token and the people went.
+
 ## 0.3.1
 
 - Every SDK retries a write only when that can't apply it twice: when it carries an idempotency
