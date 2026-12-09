@@ -126,6 +126,51 @@ paths:
 ``` The tools of
 [MCP sources](mcp-sources.md) follow the same rules, by the annotations their sources give them.
 
+## Answers from a Managed Agents agent
+
+Set `ORYVA_CHAT_AGENT_ID` and `ORYVA_CHAT_ENVIRONMENT_ID`, and a [Managed
+Agents](https://platform.claude.com/docs/en/managed-agents/overview) agent answers DMs instead
+of the Messages API. The agent has a sandbox, so it can run code and write files over what your
+API returned. Your tools still run in the server, as the person, under the rules above: nothing
+calls back from Anthropic, the person's credential never leaves the server, and a change still
+waits for Confirm.
+
+```sh
+export ORYVA_CHAT_AGENT_ID=agent_011...        # made once, in the Console or with `ant`
+export ORYVA_CHAT_ENVIRONMENT_ID=env_011...
+export ORYVA_CHAT_SESSION_BUDGET_CENTS=200     # the default: $2 a conversation
+```
+
+The server never creates the agent or the environment. Each conversation is a session of the agent
+with its instructions and tools replaced: the `ask` instructions and who is asking, the sandbox's
+tools without `web_search` and `web_fetch`, and the hosted tools the person may use. So a new spec
+needs no change to the agent, and the agent's own model and settings answer. Give the environment
+limited networking and no allowed hosts, so your API's data stays in the sandbox.
+
+- Each Slack thread is one conversation per person, and the DM outside threads is another. The
+  session keeps the history, so the app no longer reads it from Slack.
+- A question sent while another is answered goes to its session at once, and is answered after,
+  instead of being turned away.
+- `ORYVA_CHAT_SESSION_BUDGET_CENTS` caps what one session spends, at list prices. When it runs
+  out, or the session ends, the answer says so, and the next question starts a new one.
+- When the stream of a session drops, the app reads what it missed. A session left waiting on a
+  tool result, as when its instance stopped mid-answer, is left for a new one on the next question.
+- When the app forgets someone, as on removing it from a workspace, it deletes their sessions too.
+- `ORYVA_CHAT_MODEL` and `ORYVA_CHAT_TOOL_ROUNDS` don't apply; the budget bounds an answer instead.
+
+To post the files the agent writes, such as a report it built from your API, say which in the
+spec. The manifest then also asks for `files:write`:
+
+```yaml
+x-oryva-chat:
+  ask:
+    files: {max_bytes: 10485760, types: [pdf, xlsx, csv, png]}
+```
+
+After each answer the app looks for files new in the session, and posts those of these types and
+up to this size in the conversation. The answer names the rest instead. A workspace that added the
+app before `files:write` is told in the answer to reinstall it.
+
 ## Connecting an account
 
 Each person clicks Connect once, in the app's Home tab or a DM, and signs in with Slack. The app
@@ -161,6 +206,45 @@ their items. With `sign_in.revoke`, your API is then asked to revoke each of the
 as it is whenever the app forgets or replaces one; see
 [Your connect page](hosted-mode.md#your-connect-page).
 
+## Connecting by Slack email
+
+Your API can let people in a workspace it trusts connect without signing in, by the email Slack
+has for them. Name the operation that decides in the spec, and share a secret with the API:
+
+```yaml
+x-oryva-chat:
+  slack_email:
+    operation: connectSlackEmail      # takes `assertion`, needs no credential
+    argument: assertion
+    credential: key                   # where the credential is in its answer
+    audience: notebook-connect-slack
+    exchange_argument: slack          # optional: the connect exchange gets one too
+```
+
+```sh
+export ORYVA_CHAT_SLACK_CONNECT_SECRET=...   # at least 32 characters, the same as the API's
+```
+
+When someone who isn't connected DMs the app, it reads their Slack profile and sends the operation
+a JWT signed with the secret (HS256), which lasts a minute and has a `jti` to spend once:
+
+| Claim | |
+|---|---|
+| `team` | The workspace the app is in. |
+| `user_team` | The person's own workspace, another one for someone in a Slack Connect channel. |
+| `user` | Their Slack user id. |
+| `email` | Their email in Slack. |
+| `email_confirmed` | Whether Slack confirmed it. |
+| `guest` | Whether they are a guest. |
+
+When the operation returns a credential, the app checks it with `identity.operation`, connects the
+person as a sign-in would, and answers their question. A 403 with the code `sign_in_required` gets
+the Connect button. Any other 403 gets the API's own message, such as an invite to accept first.
+
+With `exchange_argument` and `connect`, someone who connects from Slack also sends the exchange an
+assertion of themselves, so the API can learn which workspace their organization is in. The
+manifest asks for `users:read` and `users:read.email` with `slack_email`.
+
 ## Set it up
 
 On Cloud Run, `deploy/setup-gcp.sh` creates the Slack app from its manifest and stores its
@@ -188,6 +272,9 @@ The manifest asks for these scopes:
 - `chat:write` and `im:write`, always.
 - `im:history`, with `ask`.
 - `users:read`, with `feed`, to read each person's time zone.
+- `files:write`, with `ask.files`, to post the files an agent writes.
+- `users:read` and `users:read.email`, with `slack_email`, to read the email of someone not
+  connected yet.
 - The user scope `openid`, for Sign in with Slack.
 
 To run the app on your own machine without a public URL, turn on Socket Mode in the app's

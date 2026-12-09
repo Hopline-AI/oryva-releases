@@ -104,6 +104,9 @@ The same package still speaks stdio. `serve` switches it to hosted mode and read
 - `ORYVA_GATEWAY_CONNECT_URL`, with `connect`, when your connect page is not at `connect.url`, as
   on a staging server. Set it empty to have people paste their key instead.
 
+The [Slack app](slack.md) has settings of its own, such as `ORYVA_CHAT_AGENT_ID` for answers from
+a Managed Agents agent.
+
 `GET /healthz` answers `ok`.
 
 ## Sign-in and consent
@@ -143,6 +146,24 @@ the client.
 
 With `connect`, the page shows a Continue button instead, which takes the browser to your connect
 page.
+
+## An agent with its own key
+
+A script or a scheduled job has no browser to sign in with. Set
+`ORYVA_GATEWAY_ACCEPT_API_KEYS=1` and `/mcp` also takes the API's own credential as the bearer
+token:
+
+```sh
+claude mcp add --transport http notebook https://mcp.notebook.example/mcp \
+  --header "Authorization: Bearer $NOTEBOOK_API_KEY"
+```
+
+The server checks the key with `identity.operation`, as at sign-in, and binds the same
+parameters, so the agent gets the tools its owner would. It keeps what the API said for a minute,
+a refusal too, so a key revoked in your API stops working within a minute.
+
+It is off by default. A token lasts an hour, but a key lasts until someone revokes it, and so does
+a copy of it that leaks. It needs an API with one credential: with more, the server won't start.
 
 ## Your connect page
 

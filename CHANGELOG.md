@@ -1,5 +1,33 @@
 # Changelog
 
+## 0.6.0
+
+- The Slack app can answer DMs with a Managed Agents agent: set `ORYVA_CHAT_AGENT_ID` and
+  `ORYVA_CHAT_ENVIRONMENT_ID`. Each Slack thread is a session of the agent per person, made with
+  the `ask` instructions and the hosted tools the person may use in place of the agent's own, and
+  the sandbox's tools without the web. The tools still run in the server as the person, and a
+  change still waits for Confirm. `ORYVA_CHAT_SESSION_BUDGET_CENTS` caps each session (default
+  200, $2); when it runs out or the session ends, the answer says so and the next question starts
+  a new one. A question sent during an answer goes to the session and is answered after it,
+  instead of being turned away. Removing the app or revoking tokens deletes those people's
+  sessions. Without `ORYVA_CHAT_AGENT_ID`, nothing changes. The `slack` extra now needs
+  `anthropic>=2.14`.
+- `x-oryva-chat.ask.files: {max_bytes, types}` posts the files a Managed Agents agent writes in
+  the conversation, after its answer. Files too large or of other types are named in the answer
+  instead. The manifest asks for `files:write` with it; a workspace that added the app before is
+  told to reinstall it.
+- `x-oryva-chat.slack_email` connects someone who DMs the Slack app by their Slack email, when the
+  API agrees: the app sends the named operation a one-minute HS256 JWT, signed with
+  `ORYVA_CHAT_SLACK_CONNECT_SECRET`, of their workspace, own workspace, user id, email, whether
+  Slack confirmed it and whether they are a guest. A credential connects them as a sign-in would; a
+  403 `sign_in_required` shows Connect; any other 403 shows the API's message. With
+  `exchange_argument`, connecting from Slack also sends the grant exchange an assertion. The
+  manifest asks for `users:read` and `users:read.email` with it.
+- Hosted mode takes `ORYVA_GATEWAY_ACCEPT_API_KEYS=1`: `/mcp` then also accepts the API's own
+  credential as the bearer token, for an agent that can't sign in. The server checks it with
+  `identity.operation`, binds as at sign-in, and keeps the answer for a minute. Off by default, and
+  only for an API with one credential.
+
 ## 0.5.0
 
 - A change Claude asks for in Slack that applies a feed item whose `apply.when` doesn't hold, one

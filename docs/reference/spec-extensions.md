@@ -118,7 +118,15 @@ the call returned. Every key is checked against the spec, and an error names the
 - `ask`, optional: `instructions` for Claude, and `prompts`, questions offered as buttons the first
   time someone opens the app's messages (at most 75 characters each). Only read-only tools run
   when Claude calls them; a tool that changes something runs when the person clicks the Confirm
-  button the app posts for it.
+  button the app posts for it. With a [Managed Agents agent](../guides/slack.md#answers-from-a-managed-agents-agent),
+  `files` posts the files it writes: `max_bytes`, the largest, and `types`, the name extensions
+  that may be posted, such as `[pdf, xlsx, csv, png]`. The answer names any others.
+- `slack_email`, optional, with `ask`: connects someone who DMs the app by their Slack email, when
+  your API agrees, for a sign-in with one credential. `operation`, which needs no credential;
+  `argument`, its body field that takes the app's signed assertion of the person; `credential`,
+  the path to the credential in its answer; `audience`, the assertion's `aud`; and optionally
+  `exchange_argument`, the `connect` exchange's body field that also gets one.
+  See [Connecting by Slack email](../guides/slack.md#connecting-by-slack-email).
 
 `feed`, `ask` or both are required. Settings come from `SLACK_CLIENT_ID` and `SLACK_CLIENT_SECRET`
 (people sign in with Slack before they connect, and any workspace adds the app at
@@ -126,9 +134,9 @@ the call returned. Every key is checked against the spec, and an error names the
 `SLACK_APP_TOKEN` or `SLACK_SIGNING_SECRET`, `SLACK_API_URL`, `ORYVA_CHAT_DB` (a SQLite file, or a
 Postgres URL that several instances share), `ANTHROPIC_API_KEY` and `ORYVA_CHAT_MODEL`; see
 [Environment variables](environment.md). The generated
-`slack-manifest.json` asks for `chat:write` and `im:write`, `im:history` with `ask`, and
-`users:read` with `feed`, for each person's time zone, and for the user scope `openid`, for Sign in
-with Slack.
+`slack-manifest.json` asks for `chat:write` and `im:write`, `im:history` with `ask`,
+`users:read` with `feed`, for each person's time zone, `files:write` with `ask.files`, `users:read`
+and `users:read.email` with `slack_email`, and for the user scope `openid`, for Sign in with Slack.
 
 ## Naming
 
