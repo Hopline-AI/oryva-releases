@@ -160,7 +160,8 @@ claude mcp add --transport http notebook https://mcp.notebook.example/mcp \
 
 The server checks the key with `identity.operation`, as at sign-in, and binds the same
 parameters, so the agent gets the tools its owner would. It keeps what the API said for a minute,
-a refusal too, so a key revoked in your API stops working within a minute.
+a refusal too, so a key revoked in your API stops working within a minute. The server's own
+tokens, expired ones or those of another kind or URL too, are never sent to your API as keys.
 
 It is off by default. A token lasts an hour, but a key lasts until someone revokes it, and so does
 a copy of it that leaks. It needs an API with one credential: with more, the server won't start.
@@ -173,8 +174,8 @@ the browser to `connect.url` with these query parameters:
 - `client_name`: the name the MCP client registered.
 - `redirect_host`: the host the MCP client sends people back to, such as `claude.ai`. The client
   picked its own name, so it proves nothing; this host passed `ORYVA_GATEWAY_REDIRECT_HOSTS`, so
-  your page can decide by it, for example to let each customer choose which AI tools may connect
-  to their account. Connects from the [Slack app](slack.md) have none, and `client_name` is then
+  your page can decide by it, for example to let each account choose which clients may connect
+  to it. Connects from the [Slack app](slack.md) have none, and `client_name` is then
   `Slack`. The browser can drop it, so the grant exchange gets it too.
 - `return_to`: `<ORYVA_GATEWAY_URL>/connect/return`.
 - `state`: an opaque value to send back unchanged.
@@ -195,7 +196,7 @@ app's exchanges have none. The operation's spec needs only `grant`. Check that t
 one your page approved, and refuse when it doesn't. The server checks the credential with
 `identity.operation` and sends the person back to the client. A refused or expired grant returns
 to the client as an OAuth error. A 403 whose body has a message in words, such as
-`{"errors": [{"type": "own_ai_tools_off", "message": "Your company doesn't allow its own AI tools to connect."}]}`,
+`{"errors": [{"type": "client_not_allowed", "message": "This client isn't allowed to connect to this account."}]}`,
 reaches the client as that message, in `error_description`. Only the browser that started the sign-in can come back with its
 `state`. When another browser comes back, the `state` is not valid, or an error comes back with a
 grant, the server still trades the grant and drops the credential, so a grant that reached a log or
@@ -214,6 +215,13 @@ credential, which they may use elsewhere, so nothing is revoked.
 The grant is the only secret in that exchange. Make it random, short-lived and single-use, and send
 it only to a `return_to` you trust. Your page must accept `<ORYVA_GATEWAY_URL>/connect/return` as a
 place to send people back.
+
+Your page may hand the person on to another page of yours, for people who sign in elsewhere,
+passing the query on unchanged. The server doesn't look at which page sends the browser back, so
+whichever page finishes sends it to `return_to`. All of this holds for that page too: it checks
+`return_to` before using it, and the exchange matches `redirect_host` to the one it approved. Both
+pages together have 15 minutes from the start of the sign-in, after which the `state` is no longer
+valid.
 
 ## MCP sources
 

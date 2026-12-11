@@ -32,10 +32,14 @@ generated SDKs and the MCP server read. `<NAME>` is the API's name in upper snak
 | `ORYVA_CHAT_DB` | Slack app, hosted server, `setup-gcp.sh` | The app's database: a SQLite file (default `./oryva-chat.db`) or a Postgres URL that several instances share. The hosted server also keeps people's tokens for `oauth` sources there. For `setup-gcp.sh`, a Postgres URL used instead of a new Cloud SQL instance. |
 | `ORYVA_CHAT_MODEL` | Slack app | The Claude model that answers DMs. Default: `claude-opus-5-5`. |
 | `ORYVA_CHAT_DAILY_QUESTIONS` | Slack app | With `ask`: how many questions one person may ask a day, in UTC. Default: 50. |
-| `ORYVA_CHAT_TOOL_ROUNDS` | Slack app | With `ask`: how many rounds of tool calls Claude may take for one answer. Default: 10. |
+| `ORYVA_CHAT_TOOL_ROUNDS` | Slack app | With `ask`: how many rounds of tool calls Claude may take for one answer, at least 1. Default: 10. |
 | `ORYVA_CHAT_AGENT_ID` | Slack app | With `ask`: a Managed Agents agent that answers DMs instead of the Messages API, each Slack thread a session of it. Needs `ORYVA_CHAT_ENVIRONMENT_ID`. See [Answers from a Managed Agents agent](../guides/slack.md#answers-from-a-managed-agents-agent). |
 | `ORYVA_CHAT_ENVIRONMENT_ID` | Slack app | With `ORYVA_CHAT_AGENT_ID`: the environment its sessions run in. |
 | `ORYVA_CHAT_SESSION_BUDGET_CENTS` | Slack app | With `ORYVA_CHAT_AGENT_ID`: the most one session may spend, in US cents at list prices. Default: 200. |
+| `ORYVA_CHAT_SERVICE_URL` | Slack app, `setup-gcp.sh` | With `ask.service`, required: your service that answers DMs, `https://` or `http://` on the same computer. The model settings above and `ORYVA_CHAT_AGENT_ID` are then not read; without `ask.service`, this and the next two are ignored. See [Answers from your own service](../guides/slack.md#answers-from-your-own-service). `setup-gcp.sh` asks for it when it is neither set nor stored. |
+| `ORYVA_CHAT_SERVICE_TOKEN` | Slack app, `setup-gcp.sh` | With `ask.service`: sent to the service as a bearer token. Unset: no `Authorization` header. Secret. |
+| `ORYVA_CHAT_SERVICE_TIMEOUT` | Slack app | With `ask.service`: seconds one answer may take, and the most a question's token lasts. Default: 300. |
+| `ORYVA_CHAT_TOOL_CALLS` | Slack app | With `ask.service`: the most tool calls one answer may make, `search` and `describe` aside. Default: 50. |
 | `ORYVA_CHAT_SLACK_CONNECT_SECRET` | Slack app | With `slack_email`: at least 32 characters, shared with your API, that sign what the app says of a Slack user. Unset: everyone connects by signing in. See [Connecting by Slack email](../guides/slack.md#connecting-by-slack-email). Secret. |
 | `ANTHROPIC_API_KEY` | Slack app, `setup-gcp.sh` | With `ask`: for Claude. `setup-gcp.sh` asks for it when it is not set. Secret. |
 | `ORYVA_MAX_INSTANCES` | `setup-gcp.sh` | The most instances Cloud Run starts under load. Default: 10. |

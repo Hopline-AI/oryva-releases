@@ -61,6 +61,9 @@ With a Slack app, the script also reads these optional variables:
 - `ANTHROPIC_API_KEY_SECRET`: the name of a Secret Manager secret in the project that already holds
   the key, for `ask`. The server then reads that secret's latest version instead of a copy, so it
   keeps working when the key rotates.
+- With `ask.service`, in place of those two: `ORYVA_CHAT_SERVICE_URL`, the service that answers
+  DMs, which the script asks for when it is neither set nor stored, and `ORYVA_CHAT_SERVICE_TOKEN`,
+  stored only when set.
 
 ## The image
 
@@ -106,6 +109,10 @@ On any platform that runs containers:
 | `ORYVA_CHAT_MODEL` | no | Slack app with `ask`: the Claude model. |
 | `ORYVA_CHAT_DAILY_QUESTIONS` | no | Slack app with `ask`: questions one person may ask a day (default 50). |
 | `ORYVA_CHAT_TOOL_ROUNDS` | no | Slack app with `ask`: rounds of tool calls Claude may take for one answer (default 10). |
+| `ORYVA_CHAT_SERVICE_URL` | no | Slack app with `ask.service`, in place of the three Claude settings above: the service that answers DMs. |
+| `ORYVA_CHAT_SERVICE_TOKEN` | yes | Slack app with `ask.service`: sent to the service as a bearer token, when set. |
+| `ORYVA_CHAT_SERVICE_TIMEOUT` | no | Slack app with `ask.service`: seconds one answer may take (default 300). |
+| `ORYVA_CHAT_TOOL_CALLS` | no | Slack app with `ask.service`: tool calls for one answer (default 50). |
 
 With a Slack feed, keep one instance running at all times, with CPU between requests. The digests
 are sent from inside the server. On Cloud Run that means `--min-instances 1` and

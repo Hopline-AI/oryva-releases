@@ -1,5 +1,31 @@
 # Changelog
 
+## 0.7.0
+
+- `x-oryva-chat.ask.service: true` hands each Slack question to your own service at
+  `ORYVA_CHAT_SERVICE_URL`, on any model or agent framework, in place of a model in the app. The
+  app sends one POST per question with the conversation, the `ask` instructions, who asks and
+  where, and a token for that question alone, with which the service calls the hosted tools on
+  `/mcp` as the person. Every tool call goes through the same rules as the built-in model's: reads
+  run, a change waits for the person's Confirm, and `x-oryva-result`, `x-oryva-limit`, the cut at
+  20,000 characters and the Sign in again button apply. The token stops working when the service
+  answers, after `ORYVA_CHAT_SERVICE_TIMEOUT` (default 300 seconds), or when the person
+  disconnects or switches accounts. `ORYVA_CHAT_SERVICE_TOKEN` is sent as a bearer token, and
+  `ORYVA_CHAT_TOOL_CALLS` caps the calls of one answer (default 50). With `ask.files`, the service
+  may send up to three files to post. Such an app has no model SDK and reads no model settings;
+  without the key, the generated code is unchanged.
+- With `ORYVA_GATEWAY_ACCEPT_API_KEYS=1`, the hosted server never sends one of its own tokens to
+  the API as a key, whether an expired access token, a refresh token or a token sealed for another
+  URL. A bearer token with a non-ASCII character gets a 401 in place of a 500. The server keeps at
+  most 10,000 of the API's answers about keys, dropping the oldest.
+- `ORYVA_CHAT_TOOL_ROUNDS` of 0 or less counts as 1, so Claude is still asked once. The Slack app
+  used to answer every question with "I can't answer right now".
+- With `x-oryva-chat.ask.files` and no `ORYVA_CHAT_AGENT_ID`, the Slack app warns at start that no
+  file is posted: only a Managed Agents agent's files are. The docs say so too.
+- Docs: the API decides who connects by Slack email (`sign_in_required` shows Connect), a grant on
+  `/slack/install` carries no assertion, and a connect page may hand the person on to another of
+  the API's pages.
+
 ## 0.6.0
 
 - The Slack app can answer DMs with a Managed Agents agent: set `ORYVA_CHAT_AGENT_ID` and

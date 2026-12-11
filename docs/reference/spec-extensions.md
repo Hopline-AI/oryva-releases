@@ -120,7 +120,11 @@ the call returned. Every key is checked against the spec, and an error names the
   when Claude calls them; a tool that changes something runs when the person clicks the Confirm
   button the app posts for it. With a [Managed Agents agent](../guides/slack.md#answers-from-a-managed-agents-agent),
   `files` posts the files it writes: `max_bytes`, the largest, and `types`, the name extensions
-  that may be posted, such as `[pdf, xlsx, csv, png]`. The answer names any others.
+  that may be posted, such as `[pdf, xlsx, csv, png]`. The answer names any others. Without
+  `ORYVA_CHAT_AGENT_ID` no file is posted. `service: true` hands each question to your own service
+  at `ORYVA_CHAT_SERVICE_URL`, which calls the hosted tools on `/mcp` with a token for that
+  question, in place of a model in the app; `files` then posts the files it sends, three at most.
+  See [Answers from your own service](../guides/slack.md#answers-from-your-own-service).
 - `slack_email`, optional, with `ask`: connects someone who DMs the app by their Slack email, when
   your API agrees, for a sign-in with one credential. `operation`, which needs no credential;
   `argument`, its body field that takes the app's signed assertion of the person; `credential`,

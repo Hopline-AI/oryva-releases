@@ -171,6 +171,89 @@ After each answer the app looks for files new in the session, and posts those of
 up to this size in the conversation. The answer names the rest instead. A workspace that added the
 app before `files:write` is told in the answer to reinstall it.
 
+Files are posted only when `ORYVA_CHAT_AGENT_ID` is set. Without it, Claude answers through the
+Messages API and posts no file, though the manifest still asks for `files:write`, and the app says
+so in its log when it starts. With [`ask.service`](#answers-from-your-own-service), the files are
+the ones your service sends.
+
+## Answers from your own service
+
+To answer DMs with an agent you run yourself, on any model or framework, set `service` in the
+spec. The app then hands each question to your service instead of answering it, and the service
+calls the hosted tools on `/mcp` as the person who asked, under the rules above: reads run, and a
+change still waits for their click on Confirm.
+
+```yaml
+x-oryva-chat:
+  ask:
+    instructions: You help members with their workspace's notes.
+    service: true
+```
+
+```sh
+export ORYVA_CHAT_SERVICE_URL=https://answers.example.com/slack   # required
+export ORYVA_CHAT_SERVICE_TOKEN=...      # optional: sent as a bearer token
+export ORYVA_CHAT_SERVICE_TIMEOUT=300    # the default: seconds one answer may take
+export ORYVA_CHAT_TOOL_CALLS=50          # the default: tool calls one answer may make
+```
+
+The address must be `https://`, or `http://` on the same computer (`localhost`, `127.0.0.1` or
+`::1`); otherwise the server doesn't start. The log names neither the address nor a token: such an
+app leaves out the line its HTTP client would write for each request, those to your API too.
+
+An app generated with `service` has no model of its own: it reads neither the model's key,
+`ORYVA_CHAT_MODEL` and `ORYVA_CHAT_TOOL_ROUNDS`, nor `ORYVA_CHAT_AGENT_ID` and the other settings
+of the section above, and its dependencies leave out the model's SDK. An app generated without it
+ignores the `ORYVA_CHAT_SERVICE_*` settings.
+
+For each question the app sends one POST, and follows no redirect:
+
+```json
+{
+  "messages": [{"role": "user", "content": "Which note is new?"},
+               {"role": "assistant", "content": "Note 6 is the newest."},
+               {"role": "user", "content": "What does note 1 say?"}],
+  "instructions": "You help members with their workspace's notes. ...",
+  "asker": {"id": "U0123", "display": "ada@notebook.example, Research"},
+  "conversation": {"platform": "slack", "workspace": "T0123", "channel": "D0123", "thread": null},
+  "files": {"max": 3, "max_bytes": 10485760, "types": ["pdf", "xlsx", "csv", "png"]},
+  "mcp": {"url": "https://notebook-mcp.example.com/mcp", "token": "...", "expires_in": 300}
+}
+```
+
+- `messages` is the conversation so far, as the app reads it from Slack, and `instructions` the
+  `ask` instructions with the rules the app gives for its tools.
+- `mcp.token` is for this question alone. With it as the bearer token, any MCP client lists the
+  tools the person may use on `mcp.url` and calls them as that person. It carries no credential:
+  the server looks the person up on each call. It stops working when the service answers, when
+  `ORYVA_CHAT_SERVICE_TIMEOUT` passes, and when the person disconnects or connects another account
+  meanwhile. Another server, or one without the Slack app, refuses it.
+- `files` is null without `ask.files`.
+
+The service answers 200 with `{"text": "..."}`, and with `ask.files` may add
+`"files": [{"filename": "report.pdf", "data": "<base64>"}]`. The app posts the text in place of
+"Looking into it...", then a Confirm button for each change the service called for, the results
+marked `x-oryva-result: post`, and the first three files of the types and up to the size that
+`ask.files` allows. The answer names the other files. Any other answer, one that is not JSON, has
+no text or is larger than the files and 64 KB of text, or no answer within
+`ORYVA_CHAT_SERVICE_TIMEOUT`, gets "I can't answer right now. Try again in a few minutes." with no
+Confirm buttons.
+
+Each tool call the service makes is treated as one of the built-in model's: a change is not done
+and waits for Confirm, the same change asked for twice gets one button, a result marked to post is
+shown to the person and the service gets its `summary`, `x-oryva-limit` caps calls per question,
+and a result is cut at 20,000 characters. `ORYVA_CHAT_TOOL_CALLS` caps the calls of one answer,
+not counting `search` and `describe`. The person asks one question at a time, and
+`ORYVA_CHAT_DAILY_QUESTIONS` a day.
+
+Not covered:
+
+- Reads can't be policed: while it answers, the service can read anything the person may read,
+  and it holds a token for each question under way. Run it where you would run the server.
+- A source the person hasn't connected answers with its connect link, which then reaches the
+  service, as it would reach the built-in model.
+- Listing tools isn't counted against `ORYVA_CHAT_TOOL_CALLS`.
+
 ## Connecting an account
 
 Each person clicks Connect once, in the app's Home tab or a DM, and signs in with Slack. The app
@@ -241,6 +324,10 @@ When the operation returns a credential, the app checks it with `identity.operat
 person as a sign-in would, and answers their question. A 403 with the code `sign_in_required` gets
 the Connect button. Any other 403 gets the API's own message, such as an invite to accept first.
 
+Your API decides who may connect this way. Answer `sign_in_required` for anyone who must choose or
+prove an account, such as someone with two kinds of account under one email. Someone connected by
+email can change account with Switch account on the Home tab.
+
 With `exchange_argument` and `connect`, someone who connects from Slack also sends the exchange an
 assertion of themselves, so the API can learn which workspace their organization is in. The
 manifest asks for `users:read` and `users:read.email` with `slack_email`.
@@ -272,7 +359,8 @@ The manifest asks for these scopes:
 - `chat:write` and `im:write`, always.
 - `im:history`, with `ask`.
 - `users:read`, with `feed`, to read each person's time zone.
-- `files:write`, with `ask.files`, to post the files an agent writes.
+- `files:write`, with `ask.files`, to post the files a Managed Agents agent writes (only with
+  `ORYVA_CHAT_AGENT_ID`) or, with `ask.service`, the ones your service sends.
 - `users:read` and `users:read.email`, with `slack_email`, to read the email of someone not
   connected yet.
 - The user scope `openid`, for Sign in with Slack.
@@ -291,6 +379,11 @@ to connect. The database keeps each workspace's bot token, sealed.
 With `connect`, link to `/slack/install?grant=...` with a grant from your connect flow. The page
 says whose account the grant connects. Whoever then adds the app from that browser arrives already
 connected. A grant works once.
+
+The grant is traded before Slack says which workspace the app was added to, so that exchange
+carries no assertion. When your API needs the one `slack_email.exchange_argument` sends, link to
+`/slack/install` without a grant. The person who adds the app then connects from Slack, and that
+exchange carries it.
 
 ## The database
 
