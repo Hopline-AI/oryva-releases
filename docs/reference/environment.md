@@ -31,7 +31,7 @@ generated SDKs and the MCP server read. `<NAME>` is the API's name in upper snak
 | `SLACK_API_URL` | Slack app | The Slack Web API. Default: `https://slack.com/api/`. |
 | `ORYVA_CHAT_DB` | Slack app, hosted server, `setup-gcp.sh` | The app's database: a SQLite file (default `./oryva-chat.db`) or a Postgres URL that several instances share. The hosted server also keeps people's tokens for `oauth` sources there. For `setup-gcp.sh`, a Postgres URL used instead of a new Cloud SQL instance. |
 | `ORYVA_CHAT_MODEL` | Slack app | The Claude model that answers DMs. Default: `claude-opus-5-5`. |
-| `ORYVA_CHAT_DAILY_QUESTIONS` | Slack app | With `ask`: how many questions one person may ask a day, in UTC. Default: 50. |
+| `ORYVA_CHAT_DAILY_QUESTIONS` | Slack app | With `ask`: how many questions one person may ask a day, in UTC, and with `ask.choices`, how many they may answer with a click on top. Default: 50. |
 | `ORYVA_CHAT_TOOL_ROUNDS` | Slack app | With `ask`: how many rounds of tool calls Claude may take for one answer, at least 1. Default: 10. |
 | `ORYVA_CHAT_AGENT_ID` | Slack app | With `ask`: a Managed Agents agent that answers DMs instead of the Messages API, each Slack thread a session of it. Needs `ORYVA_CHAT_ENVIRONMENT_ID`. See [Answers from a Managed Agents agent](../guides/slack.md#answers-from-a-managed-agents-agent). |
 | `ORYVA_CHAT_ENVIRONMENT_ID` | Slack app | With `ORYVA_CHAT_AGENT_ID`: the environment its sessions run in. |

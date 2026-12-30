@@ -1,5 +1,79 @@
 # Changelog
 
+## 0.8.0
+
+- `x-oryva-chat.feed.digest.opt_in: true` makes the Slack app quiet until asked. Connecting posts
+  one message, with the suggested questions and how many items wait, and no cards. The digest, which
+  the app then calls the daily summary, goes only to people who turned it on, which nobody connected
+  before has. With `ask`, whoever answers DMs also gets two tools of the app's own:
+  `slack_show_waiting` shows what waits as cards below the answer, and `slack_settings` shows the
+  person's settings with buttons to change them. Without the key, the digest and the welcome are
+  unchanged.
+- `x-oryva-chat.home.tab: false` makes the Slack app its messages alone: the manifest turns the Home
+  tab off and the app never publishes one. People reach their settings by asking, through
+  `slack_settings`, so it needs `ask`, and `home.stats` can't be set with it. Someone who opens the
+  app's messages before connecting gets the Connect button there. Without the key, the Home tab is
+  unchanged.
+- The settings that `slack_settings` shows also say who the person is connected as, with Switch
+  account and Disconnect. Disconnect forgets them as removing the app does, and has the API revoke
+  their credential with `sign_in.revoke`. They stay disconnected until they press Connect, also
+  where the app connects people by their Slack email.
+- With `x-oryva-chat.slack_email`, pressing Connect in one of the Slack app's messages connects the
+  person by their Slack email when the API agrees, as writing to the app did already; they used to
+  get a sign-in link. A refusal with a reason shows the reason. Reconnect, Switch account and Sign in
+  again still ask for a new sign-in, and so does a Connect button posted before this version.
+- The page someone ends on after connecting a Slack account, or cancelling, has an Open Slack link
+  to their chat with the app.
+- With a Managed Agents agent, a conversation gets a new session once the app's instructions or
+  tools changed since its session was made; it used to keep the old ones. The replaced session is
+  deleted. After updating to this version, every conversation starts a new session once.
+- An agent session that is still running when the Slack app forgets its person, or replaces it, is
+  interrupted and then deleted, and nothing of its answer is posted to someone forgotten. The API
+  refuses to delete a running session, and on forgetting someone the app used to try only once.
+- When the Slack app answers a click on one of its messages inside a thread, as with "This button is
+  out of date.", the answer goes to that thread. It used to go under the message itself.
+- In the Slack app, Confirm says "Already done" for a change the API refuses with a 409 only when
+  the error's code says `already`, as before; its message's words no longer count. A 409 whose
+  message alone says "already", of something else, shows the API's message, as other refusals do.
+- Wherever the Slack app shows a refusal, an error that is only a code, as in
+  `{"error": "stale", "message": "..."}`, shows the body's `message` in place of the code, else
+  the text for its status, such as "<name> refused it (409)."
+- A card's fix that the API refuses with a 409 shows the API's message on the card, in place of
+  "The page changed since this was found". A 409 whose code or message says `already` still shows
+  the card as done.
+- A question asked in the thread of one of the Slack app's messages with cards goes to Claude, the
+  agent or your service with the items on those cards, as the feed listed them, so the answer
+  knows what the question is about. Only cards posted for the person's current connection go with
+  it; someone connected before this version gets them once they connect again.
+- `x-oryva-chat.ask.changes` puts the Slack app's Confirm cards in your own words, by operationId:
+  `confirm`, `done` and `hidden`, with places for the arguments, for fields of what an id stands
+  for, and in `done` for what the call returned. An argument no line names is still listed. A tool
+  without an entry keeps its card.
+- `x-oryva-chat.ask.welcome` is the line over the suggested questions, and `ask.audiences` has a
+  welcome and prompts for some kinds of people, by a field of the identity response. People
+  connected before get the general ones until they connect again.
+- `{path|one|many}` in a text of `x-oryva-chat` that takes places is the word that fits the number
+  there, as in `{result.sent|person|people}`.
+- When the API refuses a click on one of the Slack app's cards, the card shows why and keeps its
+  buttons. The reason used to go to the card's thread, where only a refusal about the sign-in, with
+  its Sign in again button, and one for a card that is out of date still go.
+- Whoever answers a person's DMs learns with their next question, in the DM or under the card, what
+  they clicked on a Confirm card, and what the card then said. An agent is also told that the
+  welcome said how many items wait. The text of a Confirm card's message, which notifications show,
+  now names the change too.
+- `x-oryva-chat.ask.choices: true` lets whoever answers a person's DMs offer a question's options
+  below the answer, as buttons or a menu, with the app's own tool `slack_offer_choices`. A click goes
+  back as the person's next message, with a value they don't see, such as an id. Clicks don't
+  count as questions until there are as many in a day as `ORYVA_CHAT_DAILY_QUESTIONS`. Without the
+  key, nothing changes.
+- A question asked while an agent answers another waits for its turn when the agent's API can't take
+  it at once, whatever the error. For any but a 400 or a 404 it used to be dropped without a word.
+- A Confirm card asked for with a suggested question's button counts as part of the conversation.
+- A confirmed change whose answer isn't what the spec says, such as one without a required field,
+  says it is done. The card used to say "That did not work", though the API had made the change.
+- An OAuth2 token endpoint that answers with something other than JSON raises the Python SDK's own
+  error, which says that no access_token came back. It used to raise a `JSONDecodeError`.
+
 ## 0.7.0
 
 - `x-oryva-chat.ask.service: true` hands each Slack question to your own service at

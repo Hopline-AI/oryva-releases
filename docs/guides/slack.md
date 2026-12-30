@@ -36,7 +36,7 @@ info:
         undo: {operation: notes_undo_fix, args: {noteId: "{id}"}, done: Put back.}
       actions:                        # optional: under the card's More menu
         - {label: Snooze a week, operation: notes_snooze, args: {noteId: "{id}", days: 7}, done: Snoozed for a week.}
-    home:                             # optional: progress rows on the Home tab
+    home:                             # optional: progress rows on the Home tab, or `tab: false` for none
       stats:
         - operation: folders_progress
           items: data
@@ -64,18 +64,21 @@ MCP server. When something is wrong, it stops and names the key. It checks that:
 
 **The digest.** Once a day, the app sends each person one message with the best few new items,
 ranked by `priority`. It goes out at `digest.at` in their Slack time zone, or at a time they pick
-on the Home tab. Items that `prefer` flags come first; the others wait until none of those are new.
+on the Home tab or in [their settings](#only-the-chat). Items that `prefer` flags come first; the
+others wait until none of those are new.
 A digest goes out only when something is new. The first one, sent when they connect, doubles as
 the welcome. Urgent items don't wait for the digest: each goes out at once, on its own. A digest
 counts as sent once Slack takes it; until then, the app tries again on its next look. When Slack
 can't find the person's DM (`channel_not_found`, `is_archived`, `not_in_channel`), the app notes it
-and tries again a day later.
+and tries again a day later. For an app that sends no digest unless asked, see
+[Quiet until asked](#quiet-until-asked).
 
 **Buttons.** `apply` is the card's main button. It calls the operation as the person who clicks,
 and the card turns into the `done` text. The app first reads the feed again: when it lists the
 item otherwise than the card shows it, as after part of a fix was made by hand, nothing is called
 and the card shows the item as it is now, saying so. Undo puts the card back as the feed then
-lists the item; an Undo the API refuses with a 409 says why in its place. Items where `when` doesn't hold get an Open button
+lists the item; an Undo the API refuses with a 409 says why in its place. Any other click
+that the API refuses shows why on the card too, and its buttons stay. Items where `when` doesn't hold get an Open button
 instead, which opens `card.link`. `actions` go under the card's More menu. The digest's first line
 counts the cards applied, "1 of 3 done"; a card put aside from More leaves the count instead, and
 once every card is dealt with, `finished` takes its place (when none was applied, only how many
@@ -86,7 +89,7 @@ finished this week. With nothing listed, the welcome, the Home tab and its diges
 text at `feed.empty` in the list's response, when there is one, in place of "Nothing is waiting":
 your API's word for why, as for something it hasn't looked at yet. Where the API refuses a part of it for someone's account with a 403, as when
 their plan lacks it, the Home tab says that part isn't turned on, and connecting works all the
-same.
+same. An app can also go [without the tab](#only-the-chat).
 
 With `tools.allowed` in `x-oryva-gateway`, each person gets only what their tools allow: someone
 not offered the feed's operation gets no digest, urgent items or word of them, and the Home tab
@@ -105,8 +108,10 @@ buttons call, is named by its card's title, from the latest card that showed it 
 the list. A change whose card Slack would cut is not held:
 Claude is told to ask for a smaller one. Nor is a fix of an item the feed lists where `apply.when`
 doesn't hold, which its card offers Open for: Claude is told it can't be applied from Slack, with
-the item's `card.link`. Text in your API's data reaches Claude in tool results
-and could ask it for a change, so nothing changes without the click.
+the item's `card.link`. A question asked in the thread of one of the app's messages with cards
+goes with the items on those cards, as the feed listed them, when they were posted for the
+person's current connection. Text in your API's data reaches Claude in tool results and in the items
+sent with a thread's question, and could ask it for a change, so nothing changes without the click.
 
 Some operations return a finished answer, such as one with its sources, which Claude would only
 rewrite. Mark one `x-oryva-result: post` and the app posts its result to the person as it is,
@@ -125,6 +130,146 @@ paths:
       x-oryva-limit: {per_turn: 1}
 ``` The tools of
 [MCP sources](mcp-sources.md) follow the same rules, by the annotations their sources give them.
+
+What the person does with a Confirm card reaches Claude with their next question in that
+conversation, or in the thread under the card: which button they pressed, under which change, and
+what the card then said. It starts no answer of its own. Clicks on the digest's cards are not
+passed on.
+
+## Questions with choices
+
+With `ask.choices: true`, whoever answers DMs, be it Claude, an agent or your service, can offer
+the person answers to click when it needs them to choose, such as which of several notes they mean.
+It calls `slack_offer_choices`, a tool the app answers itself, with a `question` and 2 to 100
+`options`, each a `label` and, if needed, a `value`:
+
+```yaml
+x-oryva-chat:
+  ask:
+    choices: true
+```
+
+- The question comes below the answer. Up to five options of at most 30 characters are buttons, and
+  others are a menu.
+- A click goes to whoever answers as the person's next message, in the DM or thread the question was
+  asked in, with the question, the label and the `value`, such as an id. The person never sees the
+  `value`. They can write an answer instead.
+- One question is open per person. A click, their next question, or a later question with choices
+  closes it, and a click on an older one says it was already answered.
+- A click changes nothing by itself: a change it leads to waits for Confirm, as any other.
+- The first `ORYVA_CHAT_DAILY_QUESTIONS` clicks of a day don't count as questions. Later ones do.
+- When a question isn't right, such as one with two equal labels, it isn't shown, and whoever answers
+  is told why. An answer has one question with choices: a second isn't shown either.
+
+A hosted tool can't be named `slack_offer_choices`, nor can a source be named `slack`, and other MCP
+clients of the server don't get the tool.
+
+## Your own words
+
+Without more in the spec, a Confirm card names the operation and lists the arguments, which suits
+developers. `ask.changes` puts it in your words, by operationId:
+
+```yaml
+x-oryva-chat:
+  ask:
+    changes:
+      comments_create:
+        confirm:
+          - "Comment on {noteId}, by {noteId.author.name}: {text}"
+          - {when: pin, text: It is pinned to the top., else: It goes below the others.}
+        done: "Your comment is on {noteId}."
+        hidden: [ref]
+      folders_remind:
+        done: "Reminder sent to {result.sent} {result.sent|person|people}."
+```
+
+- `{noteId}` shows the note's name, as the card does without `changes`, and `{noteId.author.name}`
+  a field of the note. `{text}` shows what was sent, in quotes.
+- `{when, text, else}` picks a line by an argument that is true or false. One that wasn't sent
+  counts as not true, so write `else` for what your API does by default.
+- A line that names an argument that wasn't sent is left out. An argument that no line on the
+  card names, and that isn't `hidden`, is added below as `name: value`. When a place can't be
+  filled, such as the name of a note that can't be read, the card lists the arguments as it does
+  without `changes`. Either way the person sees everything they confirm, but for what is `hidden`:
+  hide only what means nothing to them.
+- `{result.sent|person|people}` is the word that fits the number. It works in every text of
+  `x-oryva-chat` that takes places.
+- `done` is what the card says once the change is made. Without it, or when what came back can't
+  fill it, the card says "Done." and its first line, so write that as a statement, not a question.
+  Each value there is one line: at most 300 characters of a field of `result`, so a sentence of
+  your API's fits, and 100 of anything else. A web address stays whole.
+
+`ask.welcome` is the line over the suggested questions, and `ask.audiences` has one, and questions,
+for some kinds of people, by a field of what the `identity` operation returns:
+
+```yaml
+x-oryva-chat:
+  ask:
+    welcome: Ask me anything about your notes.
+    prompts: [Which notes need me?]
+    audiences:
+      field: member.role
+      values:
+        editor:
+          welcome: Ask me about the notes you look after.
+          prompts: [Which notes need a review?, What changed this week?]
+```
+
+The app reads the field when someone connects and keeps it with who they are. Someone with a value
+that isn't listed, or who connected before the spec had `audiences`, gets `welcome` and `prompts`.
+
+## Quiet until asked
+
+With `opt_in`, the digest goes only to people who turned it on. In the app it is called the daily
+summary, and it is off until they do:
+
+```yaml
+x-oryva-chat:
+  feed:
+    digest: {at: "08:30", opt_in: true}
+```
+
+- Connecting posts one message without cards: who they are connected as, the `ask.prompts`, how
+  many items wait, with a Show me button, and a button that turns the daily summary on. When
+  nothing waits, it has the text at `feed.empty`, if there is one. Someone who can't have the feed
+  gets no word of it.
+- Show me posts the first few items as cards, those not shown yet first, of any priority and
+  whether or not `prefer` flags them.
+- With `ask`, whoever answers DMs, be it Claude, an agent or your service, is also given two tools
+  that the app answers itself: `slack_show_waiting` shows what waits, and `slack_settings` shows the
+  person's settings, with the buttons that turn the daily summary on or off, pick its time, switch
+  account and [disconnect](#connecting-an-account). What they show comes below the answer, in the
+  thread the question was asked in. Neither changes anything, each runs once for a question, and other MCP clients of the server don't get them. A
+  hosted tool can't have either name, nor can a source be named `slack`.
+- The daily summary first comes the next day when its time had passed as they turned it on.
+- Urgent items still go out at once, to everyone. For an app that posts nothing unasked, leave
+  `priority.urgent` out. On its own, it then asks your API about someone's items only when their
+  daily summary is due.
+
+Everyone connected before `opt_in` was set has the daily summary off as well.
+
+## Only the chat
+
+With `home.tab: false`, the app is its messages alone: the manifest turns the Home tab off, and
+the app never publishes one. It needs `ask`, since people then reach their settings by asking, and
+leaves no place for `home.stats`:
+
+```yaml
+x-oryva-chat:
+  home: {tab: false}
+  ask:
+    instructions: You help members with their workspace's notes. Answer briefly and link to notes.
+```
+
+- Asked for their settings, or to switch account or disconnect, whoever answers DMs shows them with
+  `slack_settings`, as with `opt_in` above: when the digest comes, with a menu to change it, and the
+  account they are connected as, with Switch account and Disconnect.
+- Someone who opens the app's messages before connecting gets the Connect button there, once while
+  it waits. A connected person's time zone is read again each time they open them.
+
+An app that is in workspaces already keeps its Home tab, as it last was, until its settings in
+Slack turn it off: update the app from the new `slack-manifest.json`, or turn off Home Tab under
+App Home.
 
 ## Answers from a Managed Agents agent
 
@@ -155,7 +300,18 @@ limited networking and no allowed hosts, so your API's data stays in the sandbox
   out, or the session ends, the answer says so, and the next question starts a new one.
 - When the stream of a session drops, the app reads what it missed. A session left waiting on a
   tool result, as when its instance stopped mid-answer, is left for a new one on the next question.
+- A session keeps the instructions and tools it was made with. When a new version of the app has
+  others, the next question in a conversation starts a new session, without the earlier messages.
+  A session that a new one replaces is deleted.
+- A session sees only what it is sent. So a click on a Confirm card, and the welcome's line on how
+  many items wait, go in front of the person's next question in that conversation, once, marked as
+  a record of the app's and not the person's words. A reply under a Confirm card in the DM starts a
+  conversation of its own, which is told of the click on that card too. `ORYVA_CHAT_DB` keeps them
+  sealed until then, for 30 days at most.
 - When the app forgets someone, as on removing it from a workspace, it deletes their sessions too.
+- A session that is running can't be deleted, so the app interrupts it and tries again, for up to
+  five minutes. The log names each session it couldn't delete. One that was still running when the
+  server stopped isn't tried again: delete it yourself, by its id in the log.
 - `ORYVA_CHAT_MODEL` and `ORYVA_CHAT_TOOL_ROUNDS` don't apply; the budget bounds an answer instead.
 
 To post the files the agent writes, such as a report it built from your API, say which in the
@@ -262,14 +418,15 @@ someone forwards connects no one, and each link works once, within 15 minutes. T
 buttons get a fresh link each time the tab is shown. A Connect, Reconnect or Sign in again button
 in a message carries no link, since the message stays: pressing it shows a link made then, for
 whoever pressed it and seen only by them, so an old button never opens an expired link. Once
-that link is opened, its message says so in its place.
+that link is opened, its message says so in its place. The page they end on, connected or not,
+links back to their chat with the app.
 
 With `connect` in `x-oryva-gateway`, they then sign in on your app's own page, and the app takes
 no pasted credential. Slack sign-ins come back to the same `/connect/return` as other clients,
 with the client name `Slack`. An `error` with an `error_description` shows that reason; one without,
 a Cancel on the page, says only that nothing was connected, or, for someone already connected,
 that nothing changed and which account they are still connected as. That page connects whoever is signed
-in to it, so the Home tab's Switch account button says to sign in there as the other account
+in to it, so the Switch account button says to sign in there as the other account
 first. With `connect.current`, Reconnect, Switch account and Sign in again send the page the
 account they are connected with, so it can offer that one first.
 
@@ -281,6 +438,10 @@ API's words, where they clicked or below its answer. When the 403's error code i
 sign-in itself, such as `session_expired` for a sign-in too old for that action, a Sign in again
 button comes with it, and signing in again replaces the credential. The digest, urgent items and
 the Home tab skip what a 403 refuses, post nothing for it, and try again on their next look.
+
+Disconnect, in the settings that `slack_settings` shows, asks nothing further: the app forgets that
+person, as below, and the message says they are disconnected, with a Connect button. An answer still
+being written for them is not posted. They stay disconnected until they press Connect.
 
 When the app is removed from a workspace, or its tokens there are revoked, the app forgets that
 workspace's token and everyone connected in it (for revoked user tokens, those people), with what
@@ -308,8 +469,9 @@ x-oryva-chat:
 export ORYVA_CHAT_SLACK_CONNECT_SECRET=...   # at least 32 characters, the same as the API's
 ```
 
-When someone who isn't connected DMs the app, it reads their Slack profile and sends the operation
-a JWT signed with the secret (HS256), which lasts a minute and has a `jti` to spend once:
+When someone who isn't connected DMs the app, or presses Connect in a message, it reads their Slack
+profile and sends the operation a JWT signed with the secret (HS256), which lasts a minute and has a
+`jti` to spend once:
 
 | Claim | |
 |---|---|
@@ -322,11 +484,16 @@ a JWT signed with the secret (HS256), which lasts a minute and has a `jti` to sp
 
 When the operation returns a credential, the app checks it with `identity.operation`, connects the
 person as a sign-in would, and answers their question. A 403 with the code `sign_in_required` gets
-the Connect button. Any other 403 gets the API's own message, such as an invite to accept first.
+the Connect button, or, when they pressed it, their sign-in link. Any other 403 gets the API's own
+message, such as an invite to accept first. Reconnect, Switch account and Sign in again always ask
+for a new sign-in.
+
+Someone who pressed Disconnect is not connected by their next DM: it gets the Connect button, which
+then connects them by their email again.
 
 Your API decides who may connect this way. Answer `sign_in_required` for anyone who must choose or
 prove an account, such as someone with two kinds of account under one email. Someone connected by
-email can change account with Switch account on the Home tab.
+email can change account with Switch account, on the Home tab or in their settings.
 
 With `exchange_argument` and `connect`, someone who connects from Slack also sends the exchange an
 assertion of themselves, so the API can learn which workspace their organization is in. The
@@ -403,7 +570,8 @@ one instance running at all times.
 Each question costs Claude tokens, so the app limits them. It answers one question at a time per
 person and asks them to wait if they send another meanwhile.
 `ORYVA_CHAT_DAILY_QUESTIONS` sets how many questions one person may ask a day, in UTC; the
-default is 50. `ORYVA_CHAT_TOOL_ROUNDS` sets how many rounds of tool calls Claude may take for one
+default is 50. With [`ask.choices`](#questions-with-choices), they can answer as many with a click
+on top. `ORYVA_CHAT_TOOL_ROUNDS` sets how many rounds of tool calls Claude may take for one
 answer; the default is 10. A question that needs many reads, such as a report across a quarter's
 items, may need more. Claude reads at most 20,000 characters of each tool result and of the conversation
 before a question, and the instructions and tool definitions are cached between requests.

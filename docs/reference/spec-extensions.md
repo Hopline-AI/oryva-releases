@@ -24,7 +24,8 @@ without any of them still generates a complete SDK.
 A Slack app beside the hosted server. Each person connects their own account once; from then on
 the app acts as them. It sends one message a day with the best few new items, each with a button
 that deals with it in Slack, and Undo; urgent items go out at once. Its Home tab shows what is
-waiting, progress and what they finished this week. Claude answers their DMs with the hosted tools.
+waiting, progress and what they finished this week, unless `home.tab` turns it off. Claude answers
+their DMs with the hosted tools.
 
 ```yaml
 x-oryva-chat:
@@ -79,7 +80,9 @@ x-oryva-chat:
 
 Paths are dotted field names from the root of an item (or a row, for `home.stats`). Text marked
 "template" may hold `{path}`s into the item; `done` texts may also hold `{result.path}`s into what
-the call returned. Every key is checked against the spec, and an error names the key.
+the call returned. `{path|one|many}` is the word that fits the number there, as in
+`{result.count} {result.count|ticket|tickets}`: the first for 1, the second for anything else.
+Every key is checked against the spec, and an error names the key.
 
 - `name`: the app's name, at most 35 characters.
 - `feed`: a list operation's items, sent to each person.
@@ -90,13 +93,15 @@ the call returned. Every key is checked against the spec, and an error names the
     - `priority`: `field` (path), `order` (values, first to last; others come after), and
       optionally `urgent` (values whose items go out at once, each on its own).
     - `digest`, every key optional: `at` (`HH:MM` in each person's Slack time zone, default
-      `09:00`; people change theirs on the Home tab), `days` (`daily`, the default, `weekdays`, or
-      a list such as `[mon, thu]`), `limit` (cards per message, 1 to 10, default 3), `prefer` (path
+      `09:00`; people change theirs on the Home tab, or in the settings they ask for), `days`
+      (`daily`, the default, `weekdays`, or a list such as `[mon, thu]`), `limit` (cards per message, 1 to 10, default 3), `prefer` (path
       to a flag: those items first), `group` (path: one digest holds items of one group, the group
       of the best item), `header` (template with `{count}` and `{group}`, default `{count} waiting
       for you.`), `finished` (replaces the header once every card is dealt with: `{count}`,
       `{group}`, `{left}`). A digest goes out once a day at `at`, and only when something is new.
-      On connecting, the first digest is the welcome.
+      On connecting, the first digest is the welcome. With `opt_in` (`true` or `false`, the
+      default), it goes only to people who turned it on, and the welcome says how many items wait
+      instead of showing them. See [Quiet until asked](../guides/slack.md#quiet-until-asked).
     - `card`: paths to `id` and `title`, and optionally `text`, `context`, `link` (opened by Open)
       and `preview` (`before`, `after`, shown as `before → after`).
     - `apply`, optional, the card's main button: `operation`, `args` (a value of `"{path}"` comes
@@ -108,15 +113,19 @@ the call returned. Every key is checked against the spec, and an error names the
       returned, e.g. `result.undoable`). An applied card turns into its `done` text with Undo,
       where `when` holds. A 409 from the operation whose error code or message says `already` shows
       the card as done, with the item's title and the API's message, and Undo unless `when` reads
-      the result; any other 409 says the item changed since it was found and keeps Open.
+      the result; any other 409 shows the API's message on the card and keeps Open.
     - `actions`, optional, at most 5, under the card's More menu: `label` (template), `operation`,
       `args`, `done`, and optionally `when`.
 - `home.stats`, optional: rows on the Home tab, each from a list operation: `operation`, `items`,
   `title` (path), optionally `progress` (`done` and `of` paths, drawn as a bar, and a `label`
   template) and `action` (as under `actions`; its button shows where `when` holds). A finished
   digest offers the first stat action whose `when` holds.
+- `home.tab`, optional: `true`, the default, or `false` for an app without a Home tab, which needs
+  `ask` and takes no `home.stats`. People then ask for their settings.
+  See [Only the chat](../guides/slack.md#only-the-chat).
 - `ask`, optional: `instructions` for Claude, and `prompts`, questions offered as buttons the first
-  time someone opens the app's messages (at most 75 characters each). Only read-only tools run
+  time someone opens the app's messages, or in the welcome with `digest.opt_in` (at most 75
+  characters each). Only read-only tools run
   when Claude calls them; a tool that changes something runs when the person clicks the Confirm
   button the app posts for it. With a [Managed Agents agent](../guides/slack.md#answers-from-a-managed-agents-agent),
   `files` posts the files it writes: `max_bytes`, the largest, and `types`, the name extensions
@@ -125,8 +134,33 @@ the call returned. Every key is checked against the spec, and an error names the
   at `ORYVA_CHAT_SERVICE_URL`, which calls the hosted tools on `/mcp` with a token for that
   question, in place of a model in the app; `files` then posts the files it sends, three at most.
   See [Answers from your own service](../guides/slack.md#answers-from-your-own-service).
-- `slack_email`, optional, with `ask`: connects someone who DMs the app by their Slack email, when
-  your API agrees, for a sign-in with one credential. `operation`, which needs no credential;
+    - `choices`: `true` lets whoever answers offer a question's options as buttons or a menu, with
+      the app's tool `slack_offer_choices`. Default `false`. See
+      [Questions with choices](../guides/slack.md#questions-with-choices).
+    - `welcome`: the line over `prompts`, default "Ask me anything, or start with one of these."
+      Without `prompts` it is shown alone.
+    - `audiences`: a welcome and prompts for some kinds of people. `field` is a path in what the
+      gateway's `identity.operation` returns, such as `user.role`, to a text or a number, and
+      `values` maps a value there to its `welcome`, `prompts` or both. What a value leaves out, and
+      everyone whose value isn't listed, gets the general ones. The value is read when someone
+      connects: until they connect again, people connected before get the general ones.
+    - `changes`: by operationId, what the Confirm card of a tool that changes something says. Each
+      key is optional:
+        - `confirm`: a text, or a list of lines. A line is a text or `{when, text, else}`: `text`
+          where the argument `when` is true, else `else`, if there is one. An argument that wasn't
+          sent counts as not true, so `else` must say what your API then does.
+        - `done`: the same, for the card once the change is made.
+        - `hidden`: arguments the card never shows, such as a revision the model passes back.
+
+        `{argument}` is what was sent, or for an id the name of what it stands for, as the card
+        shows it without `changes`. `{argument.path}` is a field of that thing. In `done`,
+        `{result.path}`, also as `when`, is a field of what the call returned. An argument that no
+        line on the card names, and that isn't hidden, is added below as `name: value`, so a click
+        never confirms something unseen. See
+        [Your own words](../guides/slack.md#your-own-words).
+- `slack_email`, optional, with `ask`: connects someone who DMs the app, or presses Connect in a
+  message, by their Slack email, when your API agrees, for a sign-in with one credential.
+  `operation`, which needs no credential;
   `argument`, its body field that takes the app's signed assertion of the person; `credential`,
   the path to the credential in its answer; `audience`, the assertion's `aud`; and optionally
   `exchange_argument`, the `connect` exchange's body field that also gets one.
