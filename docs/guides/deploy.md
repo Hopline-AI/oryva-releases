@@ -114,9 +114,9 @@ On any platform that runs containers:
 | `ORYVA_CHAT_SERVICE_TIMEOUT` | no | Slack app with `ask.service`: seconds one answer may take (default 300). |
 | `ORYVA_CHAT_TOOL_CALLS` | no | Slack app with `ask.service`: tool calls for one answer (default 50). |
 
-With a Slack feed, keep one instance running at all times, with CPU between requests. The digests
-are sent from inside the server. On Cloud Run that means `--min-instances 1` and
-`--no-cpu-throttling`.
+With a Slack feed or [changes that go on](slack.md#changes-that-go-on), keep one instance running at
+all times, with CPU between requests. The digests are sent, and the changes followed, from inside
+the server. On Cloud Run that means `--min-instances 1` and `--no-cpu-throttling`.
 
 The server's own README has the same table for your API. It also has the `gcloud` commands to
 deploy on Cloud Run by hand, with Artifact Registry, Secret Manager and Cloud SQL.

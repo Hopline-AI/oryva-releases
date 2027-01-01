@@ -218,6 +218,95 @@ x-oryva-chat:
 The app reads the field when someone connects and keeps it with who they are. Someone with a value
 that isn't listed, or who connected before the spec had `audiences`, gets `welcome` and `prompts`.
 
+## Changes that go on
+
+Some changes only start when your API answers: a translation, an export, a long report. With
+`follow`, the app asks your API how such a change is going after the person clicked Confirm, says so
+on the card, and posts the result in the same conversation:
+
+```yaml
+x-oryva-chat:
+  ask:
+    changes:
+      translations_start:
+        confirm: "Translate {noteId} into {language}."
+        done: "Translating {noteId}."
+        follow:
+          operation: translations_status
+          job: job
+          arguments: {jobId: job.id}
+          status: {field: status, running: [queued, running], done: [done], failed: [failed]}
+          step: step
+          result:
+            text: result.text
+            link: result.url
+            file: {url: result.file.url, name: result.file.name, size: result.file.size}
+          error: error
+    files: {max_bytes: 10485760, types: [pdf, docx], hosts: [files.example.com]}
+```
+
+- `job` is where the answer to the change has the work that goes on. An answer without one means that
+  the change was made at once, and the card is the usual one.
+- `operation` says how the work is going. It is a hosted tool that only reads, called as the person
+  who clicked. `arguments` fills its arguments from the answer to the change.
+- The app looks every 10 seconds, for up to 30 minutes, and changes the card only when `step` does.
+  The person, and everyone else, can ask other things meanwhile, and whoever answers knows which tool
+  says how it is going.
+- The end is one new message, where the change was asked for: the result's text, link or file, or
+  your API's sentence at `error`. Write that one for the person.
+- After 30 minutes the app says that it stopped watching. When it can't read the status six times in
+  a row, it says that it can't see how the work is going. Either way the person can still ask.
+- What it follows is in [the database](#the-database), sealed, so it goes on after a restart, and
+  with several instances one looks at a time. After an instance was killed during a look, the next
+  one comes up to five minutes later. Someone who disconnects or switches account gets nothing
+  more of it. Keep one instance running at all times, since the app looks from inside the server.
+
+The app posts a result's file when `ask.files` allows its type and size and `hosts` names the host it
+is on. It fetches the file over `https://`, or `http://` on the same computer, without the person's
+credential or the app's Slack token, so the link itself must give the file. A redirect to a host that
+isn't in the list isn't followed. When the file can't be posted, the message says why and has the
+link instead. Without `hosts`, no file is fetched. The manifest asks for `files:write` with
+`ask.files`, so a workspace that added the app before must reinstall it.
+
+## Files people send
+
+Without `ask.uploads`, the app leaves a message with a file alone. With it, the message is answered,
+and a tool of yours can take the file. Your API stores it: the app asks one of its operations for a
+link to put the file at, and gives the tool the reference that comes with the link.
+
+```yaml
+x-oryva-chat:
+  ask:
+    uploads:
+      operation: uploads_create
+      arguments: {name: fileName, size: fileSize, type: fileType}
+      answer: {link: upload.url, headers: upload.headers, reference: reference}
+      takes:
+        comments_create: [attachment]
+```
+
+- Whoever answers is told each file's name, type, size and Slack id, never what is in it or Slack's
+  link to it. To use a file, it gives the id as an argument that takes one, here `attachment`. With
+  no tool under `takes`, it can only say that it can't do anything with the file.
+- The Confirm card shows the file's name and size. The file moves when the person clicks Confirm:
+  the app calls `operation` as them, streams the file from Slack to the link with a `PUT` and your
+  `headers`, and then makes the change with the reference in the argument.
+- Only a file that the person sent in their DM with the app moves, and only while Slack still has
+  it. A link to a file elsewhere, such as in a cloud drive, isn't a file.
+- When the file can't be moved, the change isn't made and the card says why. For a refusal, such as
+  a file that is too big or of a type you don't take, it shows your API's message, so write that for
+  the person. Confirm and Cancel stay on the card when trying again can help.
+- When the file moved and the change is then refused, the card says so. The file stays where it was
+  put, so let your storage drop files that nothing refers to.
+- `operation` can't be a hosted tool, because whoever answers would see the link: leave its tags out
+  of `x-oryva-gateway.tools.tags`. The link must be `https://`, or `http://` on the same computer. It
+  gets neither the person's credential nor the app's Slack token, and neither the link nor the
+  headers are logged.
+- One file gets at most five minutes, and the card shows nothing new until then.
+
+The manifest then also asks for `files:read`. A workspace that added the app before that is told to
+reinstall it when someone sends a file.
+
 ## Quiet until asked
 
 With `opt_in`, the digest goes only to people who turned it on. In the app it is called the daily
@@ -243,10 +332,53 @@ x-oryva-chat:
   hosted tool can't have either name, nor can a source be named `slack`.
 - The daily summary first comes the next day when its time had passed as they turned it on.
 - Urgent items still go out at once, to everyone. For an app that posts nothing unasked, leave
-  `priority.urgent` out. On its own, it then asks your API about someone's items only when their
-  daily summary is due.
+  `priority.urgent` and [`notices`](#things-to-tell-people-once) out. On its own, it then asks your
+  API about someone's items only when their daily summary is due.
 
 Everyone connected before `opt_in` was set has the daily summary off as well.
+
+## Things to tell people once
+
+With `notices`, the app tells each person things that your API lists for them, each once, in a
+message of its own with one to three buttons:
+
+```yaml
+x-oryva-chat:
+  notices:
+    operation: notices_list
+    items: data
+    id: id
+    text: "{note.title} is not in French yet. Shall I translate it?"
+    buttons:
+      - label: Translate it
+        operation: translations_start
+        args: {noteId: "{note.id}", language: French}
+      - label: Don't ask again
+        operation: notices_stop
+        args: {noticeId: "{id}"}
+        done: "OK. I won't ask about {note.title} again."
+```
+
+- Once a day, from the time of someone's digest on the days it goes out, the app reads `operation` as
+  them and posts what it hasn't told them yet. Everyone connected is told, also those who have the
+  daily summary off, so list only what is for that person. It needs `feed`, for the time and the days.
+- `id` is what tells things apart. Your API may go on listing what was told: it isn't posted again.
+  To tell someone the same thing later, list it with another id. The app reads the first page alone.
+- A button calls its operation as the person who clicks, without Confirm, so its label must say what
+  it does. What it did then takes the place of the buttons: `done`, or without it the words at
+  `ask.changes.<operationId>.done`, unless they name an argument, or else "Done:" and the label.
+- When the change goes on, as with [`follow`](#changes-that-go-on), the result is posted in the same
+  conversation.
+- When your API refuses the click, the message says why, above the buttons, which stay.
+- When your API refuses the list, nothing is posted and the app asks again the next day. When it
+  can't be reached or has a problem, the app asks again on its next look.
+- The buttons work for 30 days, for the account the message was posted for, as `display` names it
+  (without a `{path}` there, for that connection only). After that, once the person connected another
+  account, or once the buttons run other operations, a click says that the button is out of date and
+  calls nothing.
+- When Slack took a message but the app didn't hear so, the message can come a second time. When the
+  app is killed just before it posts one, that one doesn't come.
+- Whoever answers DMs knows what the person was told and which button they pressed.
 
 ## Only the chat
 
@@ -330,7 +462,8 @@ app before `files:write` is told in the answer to reinstall it.
 Files are posted only when `ORYVA_CHAT_AGENT_ID` is set. Without it, Claude answers through the
 Messages API and posts no file, though the manifest still asks for `files:write`, and the app says
 so in its log when it starts. With [`ask.service`](#answers-from-your-own-service), the files are
-the ones your service sends.
+the ones your service sends. The files of [changes that go on](#changes-that-go-on) are posted
+whoever answers.
 
 ## Answers from your own service
 
@@ -528,6 +661,7 @@ The manifest asks for these scopes:
 - `users:read`, with `feed`, to read each person's time zone.
 - `files:write`, with `ask.files`, to post the files a Managed Agents agent writes (only with
   `ORYVA_CHAT_AGENT_ID`) or, with `ask.service`, the ones your service sends.
+- `files:read`, with `ask.uploads`, to read the files people send the app.
 - `users:read` and `users:read.email`, with `slack_email`, to read the email of someone not
   connected yet.
 - The user scope `openid`, for Sign in with Slack.
@@ -561,9 +695,10 @@ which items each person was sent.
 - A Postgres URL (`postgresql://...`) serves any number of instances. Install the `postgres` extra
   too: `'out/notebook/mcp[slack,postgres]'`.
 
-Every instance runs the feed. The database makes sure each digest, urgent item, repeated Slack
-event and click is handled once. The digests are sent from inside the server, so with a feed, keep
-one instance running at all times.
+Every instance runs the feed. The database makes sure each digest, urgent item, notice, repeated
+Slack event and click is handled once. The digests are sent from inside the server, and
+[changes that go on](#changes-that-go-on) are followed from there, so with either, keep one instance
+running at all times.
 
 `ORYVA_CHAT_MODEL` picks the Claude model for `ask`. The default is `claude-opus-5-5`.
 

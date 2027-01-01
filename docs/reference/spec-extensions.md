@@ -116,6 +116,15 @@ Every key is checked against the spec, and an error names the key.
       the result; any other 409 shows the API's message on the card and keeps Open.
     - `actions`, optional, at most 5, under the card's More menu: `label` (template), `operation`,
       `args`, `done`, and optionally `when`.
+- `notices`, optional, with `feed`: things that a list operation has for each person, each told once,
+  at the time and on the days of the digest, whether or not they get it. See
+  [Things to tell people once](../guides/slack.md#things-to-tell-people-once).
+    - `operation`, a hosted, read-only tool that needs only bound inputs, `items` (path to the list in
+      the response) and `id` (path in an item to what tells it apart).
+    - `text`: the message (template).
+    - `buttons`, 1 to 3: `label` (template), `operation`, `args`, and optionally `done` (template), as
+      under `actions`. Without `done`, a button says what `ask.changes` has for its operation, else
+      that it was done.
 - `home.stats`, optional: rows on the Home tab, each from a list operation: `operation`, `items`,
   `title` (path), optionally `progress` (`done` and `of` paths, drawn as a bar, and a `label`
   template) and `action` (as under `actions`; its button shows where `when` holds). A finished
@@ -134,9 +143,22 @@ Every key is checked against the spec, and an error names the key.
   at `ORYVA_CHAT_SERVICE_URL`, which calls the hosted tools on `/mcp` with a token for that
   question, in place of a model in the app; `files` then posts the files it sends, three at most.
   See [Answers from your own service](../guides/slack.md#answers-from-your-own-service).
+  `files.hosts` lists the hosts, such as `files.example.com`, that the file of a change with `follow`
+  may be fetched from. Each is the whole host, without a port. Without it, such a file is linked.
     - `choices`: `true` lets whoever answers offer a question's options as buttons or a menu, with
       the app's tool `slack_offer_choices`. Default `false`. See
       [Questions with choices](../guides/slack.md#questions-with-choices).
+    - `uploads`: takes the files people send the app. See
+      [Files people send](../guides/slack.md#files-people-send).
+        - `operation`: the operationId of the one that gives a link to put a file at. It takes the
+          sign-in's credential and isn't a hosted tool.
+        - `arguments`: which of its arguments take the file's `name`, its `size` in bytes and,
+          optional, its media `type`. Any other argument it requires must be bound to the sign-in.
+        - `answer`: paths in what it returns: the `link`, optionally the `headers` to send there, a
+          mapping, and the `reference` a tool takes for the file.
+        - `takes`, optional: by operationId, the arguments of hosted tools that take a file. Each is
+          text. A read-only tool can't take one: it runs without Confirm, and a file only moves on
+          Confirm.
     - `welcome`: the line over `prompts`, default "Ask me anything, or start with one of these."
       Without `prompts` it is shown alone.
     - `audiences`: a welcome and prompts for some kinds of people. `field` is a path in what the
@@ -151,6 +173,23 @@ Every key is checked against the spec, and an error names the key.
           sent counts as not true, so `else` must say what your API then does.
         - `done`: the same, for the card once the change is made.
         - `hidden`: arguments the card never shows, such as a revision the model passes back.
+        - `follow`: for a change that goes on after your API answered. The app says on the card how it
+          is going, and posts its result. Paths are in the JSON of an answer, such as `job.id`. See
+          [Changes that go on](../guides/slack.md#changes-that-go-on).
+            - `operation`: the operationId of the hosted, read-only one that says how it is going.
+            - `job`: the path of the work in what the change returned. Nothing there means that the
+              change was made at once.
+            - `arguments`: by argument of `operation`, the path of its value in what the change
+              returned. Each argument it requires must be here, unless it is bound to the sign-in.
+            - `status`: `field`, the path of the status in what `operation` returns, and the values
+              that mean `running`, `done` and `failed`, a list each. When the field has an `enum`,
+              the lists must name all of its values. True and false are `"true"` and `"false"`,
+              in quotes.
+            - `step`, optional: the path of a text that says what it is doing.
+            - `result`, optional: the paths of what it made: `text`, `link` and `file`, which has
+              `url`, `name` and, optional, `size` in bytes. Only what `files` allows is posted as a
+              file; any other is linked.
+            - `error`, optional: the path of the sentence that says why it failed.
 
         `{argument}` is what was sent, or for an id the name of what it stands for, as the card
         shows it without `changes`. `{argument.path}` is a field of that thing. In `done`,
@@ -173,8 +212,9 @@ Every key is checked against the spec, and an error names the key.
 Postgres URL that several instances share), `ANTHROPIC_API_KEY` and `ORYVA_CHAT_MODEL`; see
 [Environment variables](environment.md). The generated
 `slack-manifest.json` asks for `chat:write` and `im:write`, `im:history` with `ask`,
-`users:read` with `feed`, for each person's time zone, `files:write` with `ask.files`, `users:read`
-and `users:read.email` with `slack_email`, and for the user scope `openid`, for Sign in with Slack.
+`users:read` with `feed`, for each person's time zone, `files:write` with `ask.files`, `files:read`
+with `ask.uploads`, `users:read` and `users:read.email` with `slack_email`, and for the user scope
+`openid`, for Sign in with Slack.
 
 ## Naming
 

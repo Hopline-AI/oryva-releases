@@ -1,5 +1,28 @@
 # Changelog
 
+## 0.10.0
+
+- `x-oryva-chat.notices` lets the Slack app tell each person things that an operation of your API
+  lists for them, each once, in a message of its own with one to three buttons. It reads the list
+  once a day, at the time and on the days of the digest, also for people who have the digest off. A
+  button calls its operation as the person, and what it did takes the place of the buttons. What it
+  starts is followed as after Confirm, with `follow`. Without the key, nothing changes.
+- `x-oryva-chat.ask.uploads` lets the Slack app take the files people send it. Whoever answers is
+  told each file's name, type and size, and gives a file to a tool whose argument takes one. On
+  Confirm the app moves the file from Slack to a link that an operation of your API gives, and makes
+  the change with your API's reference to it. The manifest then asks for `files:read`, so workspaces
+  that have the app must reinstall it. Without the key, nothing changes.
+- `x-oryva-chat.ask.changes.<operationId>.follow` lets the Slack app follow a change that goes on
+  after your API answered. It names the operation that says how the work is going. The card then says
+  what it is doing, and the result, a text, a link or a file, is posted in the same conversation,
+  also after a restart. A file is fetched only from the hosts at `ask.files.hosts`, and is linked
+  otherwise. The app then keeps one more table in its database. Without the keys, nothing changes.
+- With `feed.digest.opt_in` or `home.tab: false`, a Disconnect button on settings from an earlier
+  connection no longer ends the current one, also when both are for the same account. The app says
+  that the button is out of date and shows the settings as they are now. A button posted before this
+  version says so on its first click, and works on the second. Someone who disconnects while the app
+  gets their welcome ready is no longer welcomed.
+
 ## 0.8.0
 
 - `x-oryva-chat.feed.digest.opt_in: true` makes the Slack app quiet until asked. Connecting posts

@@ -28,7 +28,7 @@ generated SDKs and the MCP server read. `<NAME>` is the API's name in upper snak
 | `SLACK_CLIENT_ID`, `SLACK_CLIENT_SECRET` | Slack app | The app's credentials, for Sign in with Slack and `/slack/install`. The secret is secret. |
 | `SLACK_BOT_TOKEN` | Slack app | The bot token (`xoxb-...`) of a workspace the app runs in without `/slack/install`. Secret. |
 | `SLACK_APP_TOKEN` | Slack app | An app-level token (`xapp-...`) with `connections:write`: Socket Mode, with no public URL, instead of `SLACK_SIGNING_SECRET`. Secret. |
-| `SLACK_API_URL` | Slack app | The Slack Web API. Default: `https://slack.com/api/`. |
+| `SLACK_API_URL` | Slack app | The Slack Web API. Default: `https://slack.com/api/`. With `ask.uploads`, people's files come from `files.` in front of its host. |
 | `ORYVA_CHAT_DB` | Slack app, hosted server, `setup-gcp.sh` | The app's database: a SQLite file (default `./oryva-chat.db`) or a Postgres URL that several instances share. The hosted server also keeps people's tokens for `oauth` sources there. For `setup-gcp.sh`, a Postgres URL used instead of a new Cloud SQL instance. |
 | `ORYVA_CHAT_MODEL` | Slack app | The Claude model that answers DMs. Default: `claude-opus-5-5`. |
 | `ORYVA_CHAT_DAILY_QUESTIONS` | Slack app | With `ask`: how many questions one person may ask a day, in UTC, and with `ask.choices`, how many they may answer with a click on top. Default: 50. |
